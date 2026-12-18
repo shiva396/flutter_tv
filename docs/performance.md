@@ -8,6 +8,8 @@ The [input and display study](benchmarks/pipeline.md) follows D-pad presses from
 
 The [frame scheduling trials](benchmarks/scheduling.md) separate the cost of navigating immediately after launch from navigating after idle.
 
+The [composition and compilation study](benchmarks/composition.md) measures Android layer costs and compares installation profiles with full local compilation.
+
 ## Flutter web in a separate browser, 18 December 2026
 
 The TV exposes 485,884 KiB RAM and 300,996 KiB compressed swap. The system WebView 66 reported a syntax error in Flutter bootstrap. The isolated GeckoView 162 test app reached sign-in. The deployed bootstrap maps CanvasKit to dart2js and Skwasm to dart2wasm. Android logged canvaskit.js. No specific cause for Flutter selecting that path was established.

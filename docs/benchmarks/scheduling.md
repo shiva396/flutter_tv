@@ -4,7 +4,7 @@
 
 **Median navigation improved by 11.24 ms (15.4%) in the paired test.** We missed 50 ms and did not achieve 30 MiB PSS during early use. The first press and the slow tail remain expensive. After idle, all three post-navigation samples came in below 25 MiB.
 
-[Trial data](scheduling.csv) · [Per-key timing](scheduling-stages.csv) · [After idle](scheduling-active.csv) · [Reproduction](../../tools/benchmark/README.md) · [Earlier pipeline trace](pipeline.md)
+[Follow-up on composition and compilation](composition.md) · [Trial data](scheduling.csv) · [Per-key timing](scheduling-stages.csv) · [After idle](scheduling-active.csv) · [Reproduction](../../tools/benchmark/README.md) · [Earlier pipeline trace](pipeline.md)
 
 ## One APK, two scheduling modes
 

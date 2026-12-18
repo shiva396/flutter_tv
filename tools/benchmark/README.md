@@ -107,3 +107,28 @@ kotlinc android/app/src/main/kotlin/dev/shiva/flutter_tv/KeyFrameGate.kt \
   tools/benchmark/KeyFrameGateTest.kt -include-runtime -d discovery-local/gate-check.jar
 java -jar discovery-local/gate-check.jar
 ```
+
+## Compare buffer composition and ART compilation
+
+Use a locally signed release build compatible with the installed signing key. Installing interrupts the launcher. The following reproduces the profile install on this API 28 device. Confirm the APK and matching dex metadata path in the same build's `output-metadata.json` first. The Android Gradle plugin emits different files for different API levels. Do not reuse a .dm from another APK.
+
+```sh
+flutter build apk --release --no-pub --target-platform android-arm --split-debug-info=discovery-local/symbols
+release=build/app/outputs/apk/release
+cat "$release/output-metadata.json"
+adb install-multiple -r "$release/app-release.apk" "$release/baselineProfiles/1/app-release.dm"
+adb shell dumpsys package dev.shiva.flutter_tv | grep -A4 'Dexopt state'
+```
+
+For a separate full-compilation experiment on this TV, run `adb shell cmd package compile -m speed -f dev.shiva.flutter_tv`. Check for success and confirm `status=speed` in the package dump. This compiles the launcher's Android bytecode locally. It uses additional storage and an update can replace the compiled output. A normal reinstall of the same APK restores installation-time compilation on this firmware.
+
+Prepare the remote helper as above, start on the Binge Watch home screen and repeat for each configuration. Use a unique filename per build.
+
+```sh
+adb shell 'SETTLE=1 IDLE_MS=500 INTERVAL_MS=507 sh -s -- ours ours ours ours' <tools/benchmark/run.sh >discovery-local/profile.log
+python3 -B tools/benchmark/report.py <discovery-local/profile.log >discovery-local/profile.csv
+python3 -B tools/benchmark/latch.py discovery-local/profile.log >discovery-local/stages.csv
+adb shell dumpsys SurfaceFlinger >discovery-local/layers.txt
+```
+
+The [composition study](../../docs/benchmarks/composition.md) reports two views of the same data. The headline metric from report.py keeps the first eligible presentation as before. For the stage breakdown, latch.py requires one desired timestamp within 250 ms of each key and ordered ready/present timestamps in that window. It labels non-unique and missing matches, and refuses wrapped histories. Neither analysis directly observes a buffer latch or photons.

@@ -1,0 +1,34 @@
+# Startup and initial rendering
+Ldev/shiva/flutter_tv/MainActivity*;
+HSLdev/shiva/flutter_tv/MainActivity*;->**(**)**
+Ldev/shiva/flutter_tv/ShortcutCache*;
+HSLdev/shiva/flutter_tv/ShortcutCache*;->**(**)**
+Ldev/shiva/flutter_tv/KeyFrameClock*;
+HSLdev/shiva/flutter_tv/KeyFrameClock*;->**(**)**
+Lio/flutter/embedding/android/FlutterActivity*;
+HSLio/flutter/embedding/android/FlutterActivity*;->**(**)**
+Lio/flutter/embedding/android/FlutterView*;
+HSLio/flutter/embedding/android/FlutterView*;->**(**)**
+Lio/flutter/embedding/android/FlutterSurfaceView*;
+HSLio/flutter/embedding/android/FlutterSurfaceView*;->**(**)**
+Lio/flutter/embedding/engine/FlutterEngine*;
+HSLio/flutter/embedding/engine/FlutterEngine*;->**(**)**
+Lio/flutter/embedding/engine/FlutterJNI*;
+HSLio/flutter/embedding/engine/FlutterJNI*;->**(**)**
+Lio/flutter/embedding/engine/loader/*;
+HSLio/flutter/embedding/engine/loader/*;->**(**)**
+Lio/flutter/embedding/engine/renderer/FlutterRenderer*;
+HSLio/flutter/embedding/engine/renderer/FlutterRenderer*;->**(**)**
+Lio/flutter/embedding/engine/dart/*;
+HSLio/flutter/embedding/engine/dart/*;->**(**)**
+Lio/flutter/plugin/common/*;
+HSLio/flutter/plugin/common/*;->**(**)**
+Lio/flutter/view/VsyncWaiter*;
+HSLio/flutter/view/VsyncWaiter*;->**(**)**
+# Remote dispatch
+Ldev/shiva/flutter_tv/KeyFrameGate;
+HPLdev/shiva/flutter_tv/KeyFrameGate;->**(**)**
+Lio/flutter/embedding/android/Key*;
+HPLio/flutter/embedding/android/Key*;->**(**)**
+Lio/flutter/embedding/engine/systemchannels/Key*;
+HPLio/flutter/embedding/engine/systemchannels/Key*;->**(**)**
