@@ -13,14 +13,16 @@ Open **Settings → About**. On some TVs this is under **System** or **Device Pr
 
 ## 2  Get the installers
 
-An APK is an Android app installer. Get the files from the project owner or a trusted builder following the [build steps](../README.md#build-and-install). Use the universal launcher if you are unsure which chip your TV has.
+An APK is an Android app installer. Tap a file name below to download it. Both apps work independently. If you only want to change your Home screen, download the first file.
 
-| File | What it adds |
+| Download | What it adds |
 | --- | --- |
-| Flutter-TV.apk | The home screen, app shortcuts, skins and device information |
-| Binge-Watch.apk | Optional movies and series browser and video player |
+| [Flutter-TV.apk](https://github.com/shiva396/flutter_tv/releases/download/v0.7.0/Flutter-TV.apk) | Home screen, shortcuts, skins and TV information |
+| [Binge-Watch.apk](https://github.com/shiva396/flutter_tv/releases/download/v0.7.0/Binge-Watch.apk) | Optional movie and series browser and video player |
 
-Copy the APK files to the USB stick, outside any folders. You don’t need source code, a ZIP file, a developer account or USB debugging. Never install a file sent by an unknown person.
+Copy the downloaded APK files to the USB stick, outside any folders. Skip the source code ZIP files. You don’t need a developer account or USB debugging.
+
+**Already using a developer build?** These [public installers](https://github.com/shiva396/flutter_tv/releases/tag/v0.7.0) use a different signing key. If Android refuses an update, keep using your existing build until you have backed up your settings and confirmed that the original Home app works. Uninstalling deletes local app data.
 
 ## 3  Open the files on the TV
 

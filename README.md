@@ -4,9 +4,12 @@
 
 **A home screen for Android TVs, built around the D-pad.**
 
-[![Launcher](https://img.shields.io/badge/Flutter_TV-0.7.0-76f0cf?style=flat-square)](lib/main.dart)
-[![Player](https://img.shields.io/badge/Binge_Watch-0.15-ff4662?style=flat-square)](native-player/README.md)
-[![License](https://img.shields.io/badge/License-MIT-90caff?style=flat-square)](LICENSE)
+[![Download Flutter TV 0.7.0 APK](https://img.shields.io/badge/Download_Flutter_TV-0.7.0_APK-76f0cf?style=for-the-badge&logo=android&logoColor=white)](https://github.com/shiva396/flutter_tv/releases/download/v0.7.0/Flutter-TV.apk)
+[![Download Binge Watch 0.15 APK](https://img.shields.io/badge/Download_Binge_Watch-0.15_APK-ff4662?style=for-the-badge&logo=android&logoColor=white)](https://github.com/shiva396/flutter_tv/releases/download/v0.7.0/Binge-Watch.apk)
+
+**Android 7+** · Universal launcher (40 MiB) · Optional standalone player (90 KiB)
+
+[Release notes](https://github.com/shiva396/flutter_tv/releases/tag/v0.7.0) · [Verify downloads](https://github.com/shiva396/flutter_tv/releases/download/v0.7.0/SHA256SUMS) · [MIT license](LICENSE)
 
 [Install with USB](docs/install.md) · [Build from source](#build-and-install) · [Binge Watch](#binge-watch) · [Skins](#skins) · [Contribute](CONTRIBUTING.md) · [Roadmap](docs/roadmap.md)
 
@@ -75,7 +78,7 @@ adb install -r native-player/build/outputs/apk/release/NativePlayer-release.apk
 adb shell am start -n dev.shiva.player/.PlayerActivity
 ```
 
-These are developer builds signed locally with development keys. Keep the same key for updates. No APK or signing key is published here.
+Local builds use development keys. The APKs linked at the top use a dedicated release key. Android requires matching signatures for in-place updates. Keep the original launcher enabled and back up app data before switching signing keys.
 
 ## Compatibility and recovery
 
