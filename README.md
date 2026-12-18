@@ -4,13 +4,24 @@ A remote-first Flutter shell for Android televisions. Android retains control of
 
 ## Home screen
 
-Start on **All apps** and press OK to browse the full library. Press Right for **TV controls** or Down for the bottom row. A dark outline marks the selected card. Back returns from the library to the dashboard. Home returns to the dashboard when Android has selected Flutter TV as its Home app.
+Start on **All apps** and press OK for the library. Down scrolls through the dashboard. A mint outline marks the focused card. Back from the lower rows jumps to the top. Back from the library returns to the dashboard.
 
-The dashboard prioritizes Prime Video, YouTube, Play Store, VLC and Netflix when installed. Other launchable activities fill vacant shortcuts. Landscapes opens the local gallery. Shortcut choices are fixed for this build.
+The dashboard prioritizes installed video and music apps. It shows **Cast screen** when supported receiver apps are visible. Other installed apps fill the remaining rows. The original app library still lists individual receiver apps.
+
+The six [local Lottie clips](assets/motion) use vector shapes. Only the focused card plays, after a 230 ms pause. Each clip is 16 frames at 18 fps, plays once, and respects the system reduced-motion preference. The scroll transition takes 160 ms. No background mirroring server or new Android permission is needed by the launcher.
+
+## Cast screen
+
+Move right from All apps and press OK. Choose a receiver, then connect from the phone. Flutter TV opens an installed receiver and does not handle the stream itself.
+
+- **Miracast** works with compatible Android phones. Open the receiver and choose the TV from Wireless Display or [Samsung Smart View](https://www.samsung.com/us/support/answer/ANS10001896/). Availability depends on the phone.
+- **1001 TVs** supports [iPhone](https://www.1001tvs.com/ios/) and [Android](https://www.1001tvs.com/how-to-use-screen-receiver/). Use the same Wi-Fi network and install the phone app. Choose Screen Mirroring and scan the receiver code or select the TV. The provider may charge for mirroring.
+
+Only confirm connection requests you recognize. The receiver apps control their own setup, permissions and terms. Native AirPlay and Google Cast are unverified on this firmware.
 
 ## M4 · Android Home and TV controls
 
-Flutter TV can handle Android Home. The blue card opens TV controls with connection, media volume, current Home app and input availability. The panel refreshes on resume or when you choose Refresh. Network, Sound, Settings and About open native Android screens when available. See [device checks and limitations](docs/m4.md).
+Flutter TV can handle Android Home. The TV controls card opens a panel with connection, media volume, current Home app and input availability. The panel refreshes on resume or when you choose Refresh. Network, Sound, Settings and About open native Android screens when available. See [device checks and limitations](docs/m4.md).
 
 ### Restore the original launcher
 

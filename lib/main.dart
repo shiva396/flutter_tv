@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import 'apps.dart';
+import 'casting.dart';
 import 'dashboard.dart';
 import 'gallery.dart';
 import 'navigation/tv_grid.dart';
@@ -47,6 +48,8 @@ class _HomeState extends State<_Home> {
   static const _controls = AppEntry(controlsId, 'TV controls');
   bool _isHome = false;
   bool _library = false;
+  int _homeGeneration = 0;
+  bool _belowFold = false;
   static const _gallery = AppEntry(galleryId, 'Landscapes');
   final _icons = <String, Future<MemoryImage?>>{};
   final _selection = ValueNotifier<String?>(null);
@@ -119,7 +122,13 @@ class _HomeState extends State<_Home> {
   }
 
   void _showDashboard() {
-    if (_library) setState(() => _library = false);
+    if (_library || _belowFold) {
+      setState(() {
+        _library = false;
+        _homeGeneration++;
+        _belowFold = false;
+      });
+    }
   }
 
   Future<void> _open(String id) async {
@@ -131,7 +140,20 @@ class _HomeState extends State<_Home> {
     if (_launching) return;
     _launching = true;
     try {
-      if (id == _controls.id) {
+      if (id == castId) {
+        final available = receivers(_entries.values);
+        if (available.isNotEmpty) {
+          await Navigator.push(
+            context,
+            PageRouteBuilder<void>(
+              transitionDuration: Duration.zero,
+              reverseTransitionDuration: Duration.zero,
+              pageBuilder: (_, _, _) =>
+                  CastScreen(apps: widget.apps, available: available),
+            ),
+          );
+        }
+      } else if (id == _controls.id) {
         await Navigator.pushNamed(context, '/controls');
       } else if (id == _gallery.id) {
         await Navigator.pushNamed(context, '/gallery');
@@ -169,7 +191,7 @@ class _HomeState extends State<_Home> {
 
   @override
   Widget build(BuildContext context) => PopScope(
-    canPop: !_isHome && !_library,
+    canPop: !_isHome && !_library && !_belowFold,
     onPopInvokedWithResult: (popped, _) {
       if (!popped) _showDashboard();
     },
@@ -228,12 +250,21 @@ class _HomeState extends State<_Home> {
                       const Text(
                         '   /   All apps',
                         style: TextStyle(
-                          color: Color(0xff52627a),
+                          color: Color(0xffafbed1),
                           fontSize: 24,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
                     const Spacer(),
+                    if (!_library && _entries.length > 7 && _message == null)
+                      Text(
+                        _belowFold ? 'Back   •   Top' : '↓   More apps',
+                        style: const TextStyle(
+                          color: Color(0xffa8c0d6),
+                          fontSize: 20,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     if (_message != null)
                       Flexible(
                         child: Text(
@@ -241,7 +272,7 @@ class _HomeState extends State<_Home> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            color: Color(0xff9e3019),
+                            color: Color(0xffffb590),
                             fontSize: 21,
                             fontWeight: FontWeight.w700,
                           ),
@@ -256,6 +287,12 @@ class _HomeState extends State<_Home> {
                   child: _library
                       ? _appList()
                       : Dashboard(
+                          key: ValueKey(_homeGeneration),
+                          onPosition: (below) {
+                            if (_belowFold != below) {
+                              setState(() => _belowFold = below);
+                            }
+                          },
                           entries: _entries,
                           onOpen: _open,
                           icon: _icon,
@@ -339,9 +376,9 @@ class _AppTile extends StatelessWidget {
     return Container(
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: focused ? ink : const Color(0xffffffff),
+        color: focused ? const Color(0xff174840) : const Color(0xff192434),
         border: Border.all(
-          color: focused ? ink : const Color(0xffd7deea),
+          color: focused ? mint : const Color(0xff2b3b50),
           width: focused ? 5 : 1,
         ),
         borderRadius: BorderRadius.circular(18),
@@ -380,7 +417,7 @@ class _AppTile extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                color: focused ? paper : ink,
+                color: ink,
                 fontSize: 21,
                 fontWeight: FontWeight.w600,
               ),
@@ -434,7 +471,7 @@ class _ControlsIcon extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = const Color(0xff0085c5)
+      ..color = const Color(0xff76f0cf)
       ..strokeWidth = 5
       ..strokeCap = StrokeCap.round;
     for (final y in [20.0, 43.0, 66.0]) {

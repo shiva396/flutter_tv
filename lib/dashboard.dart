@@ -1,21 +1,24 @@
 import 'package:flutter/widgets.dart';
 
 import 'apps.dart';
+import 'card_motion.dart';
+import 'casting.dart';
 import 'navigation/tv_grid.dart';
 import 'scene.dart';
 
-const paper = Color(0xfff8f9fc);
-const ink = Color(0xff101b2b);
+const paper = Color(0xff0b101a);
+const ink = Color(0xfff6f8ff);
 const _white = Color(0xffffffff);
-const _orange = Color(0xffff6836);
+const _orange = Color(0xffa43724);
 const libraryId = 'local:library';
 const controlsId = 'local:controls';
 const galleryId = 'local:gallery';
 
 // Prefer familiar TV shortcuts, filling absent slots only with installed apps.
 List<AppEntry> shortcuts(Map<String, AppEntry> entries) {
+  final castApps = receivers(entries.values);
   final available = entries.values
-      .where((e) => !e.id.startsWith('local:'))
+      .where((e) => !e.id.startsWith('local:') && !castApps.containsValue(e))
       .toList();
   const packages = [
     'com.amazon.amazonvideo.livingroom',
@@ -37,7 +40,16 @@ List<AppEntry> shortcuts(Map<String, AppEntry> entries) {
         available.removeAt(0),
   ];
   apps.insert(apps.length.clamp(0, 4), entries[galleryId]!);
-  return [const AppEntry(libraryId, 'All apps'), entries[controlsId]!, ...apps];
+  final controls = entries[controlsId]!;
+  if (castApps.isNotEmpty) {
+    apps.insert(apps.length.clamp(0, 2), controls);
+    return [
+      const AppEntry(libraryId, 'All apps'),
+      const AppEntry(castId, 'Cast screen'),
+      ...apps,
+    ];
+  }
+  return [const AppEntry(libraryId, 'All apps'), controls, ...apps];
 }
 
 class Dashboard extends StatelessWidget {
@@ -45,15 +57,22 @@ class Dashboard extends StatelessWidget {
     super.key,
     required this.entries,
     required this.onOpen,
+    required this.onPosition,
     required this.icon,
   });
   final Map<String, AppEntry> entries;
   final ValueChanged<String> onOpen;
+  final ValueChanged<bool> onPosition;
   final Future<MemoryImage?> Function(String) icon;
 
   @override
   Widget build(BuildContext context) {
     final cards = shortcuts(entries);
+    final used = {
+      ...cards.map((e) => e.id),
+      ...receivers(entries.values).values.map((e) => e.id),
+    };
+    cards.addAll(entries.values.where((e) => !used.contains(e.id)));
     // Compact layouts keep every direction reachable on sparse installs.
     final cells = switch (cards.length) {
       3 => [0, 0, 1, 1, 0, 0, 2, 2],
@@ -63,13 +82,21 @@ class Dashboard extends StatelessWidget {
       7 => [0, 0, 1, 1, 0, 0, 2, 3, 4, 4, 5, 6],
       _ => [0, 0, 1, 1, 0, 0, 2, 3, 4, 5, 6, 7],
     };
+    for (int i = 8; i < cards.length; i++) {
+      cells.add(i);
+    }
+    while (cells.length % 4 != 0) {
+      cells.add(cells.last);
+    }
     final ids = cards.map((e) => e.id).toList();
     return TvGrid<String>(
       items: ids,
       columns: 4,
       cells: cells,
+      visibleRows: (cells.length ~/ 4).clamp(1, 3),
       spacing: 20,
       onActivate: onOpen,
+      onFocused: (id) => onPosition(ids.indexOf(id) >= 8),
       tileBuilder: (_, id, focused) {
         final slot = ids.indexOf(id);
         final entry = cards[slot];
@@ -100,16 +127,22 @@ class _Card extends StatelessWidget {
 
   static const _colors = [
     _orange,
-    Color(0xff0085c5),
-    Color(0xff0c192b),
+    Color(0xff075a83),
+    Color(0xff162842),
     Color(0xff220f12),
-    _white,
-    Color(0xff079962),
-    _white,
-    Color(0xff181819),
+    Color(0xff27364d),
+    Color(0xff086351),
+    Color(0xff493876),
+    Color(0xff241c29),
+    Color(0xff25374d),
+    Color(0xff143e50),
+    Color(0xff352e59),
+    Color(0xff1d4344),
+    Color(0xff502d41),
   ];
 
   String get category => switch (entry.id.split('/').first) {
+    castId => 'PHONE TO TV',
     controlsId => 'QUICK SETTINGS',
     galleryId => 'EXPLORE',
     'com.google.android.youtube.tv' => 'WATCH',
@@ -117,15 +150,16 @@ class _Card extends StatelessWidget {
     'com.netflix.mediaclient' => 'STREAM',
     'com.android.vending' => 'DISCOVER',
     'org.videolan.vlc' => 'MEDIA PLAYER',
+    'com.android.tv.settings' => 'SYSTEM',
+    'com.vstv.mercurytransit' => 'ORIGINAL MENU',
     _ => entry.tv ? 'TV APP' : 'APP',
   };
 
   @override
   Widget build(BuildContext context) {
-    final color = _colors[slot];
-    final light = color == _white;
-    final foreground = light ? ink : _white;
-    final secondary = light ? const Color(0xff52627a) : const Color(0xffecf1fb);
+    final color = _colors[slot < 8 ? slot : 8 + (slot - 8) % 5];
+    const foreground = _white;
+    const secondary = Color(0xffd3dfef);
     final hero = slot == 0;
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -134,23 +168,21 @@ class _Card extends StatelessWidget {
             ? const LinearGradient(
                 begin: Alignment.bottomLeft,
                 end: Alignment.topRight,
-                colors: [Color(0xffff6027), Color(0xffff885b)],
+                colors: [Color(0xff852a25), Color(0xffd65026)],
               )
             : slot == 3
             ? const LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color(0xff110f10), Color(0xff441417)],
+                colors: [Color(0xff2c1923), Color(0xff611e2a)],
               )
             : null,
         borderRadius: BorderRadius.circular(22),
-        border: light
-            ? Border.all(color: const Color(0xffd7deea), width: 2)
-            : null,
+        border: Border.all(color: const Color(0x22ffffff)),
         boxShadow: focused
             ? const [
-                BoxShadow(color: ink, spreadRadius: 8),
-                BoxShadow(color: _white, spreadRadius: 3),
+                BoxShadow(color: Color(0xff85ffe0), spreadRadius: 7),
+                BoxShadow(color: paper, spreadRadius: 3),
               ]
             : null,
       ),
@@ -165,8 +197,24 @@ class _Card extends StatelessWidget {
                     children: [
                       SizedBox.square(dimension: 50, child: _icon(foreground)),
                       const Spacer(),
-                      Arrow(
-                        color: slot == 3 ? const Color(0xffff4444) : secondary,
+                      SizedBox.square(
+                        dimension: 42,
+                        child: focused
+                            ? CardMotion(
+                                switch (category) {
+                                  'STREAM' ||
+                                  'WATCH' ||
+                                  'MEDIA PLAYER' => 'play',
+                                  'EXPLORE' => 'sun',
+                                  'QUICK SETTINGS' || 'SYSTEM' => 'controls',
+                                  'PHONE TO TV' => 'cast',
+                                  _ => 'open',
+                                },
+                                placeholder: const Center(
+                                  child: Arrow(color: secondary),
+                                ),
+                              )
+                            : const Center(child: Arrow(color: secondary)),
                       ),
                     ],
                   ),
@@ -193,9 +241,14 @@ class _Card extends StatelessWidget {
   Widget _library() => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      const SizedBox.square(
+      SizedBox.square(
         dimension: 53,
-        child: CustomPaint(painter: _Glyph(false)),
+        child: focused
+            ? const CardMotion(
+                'library',
+                placeholder: CustomPaint(painter: _Glyph(false)),
+              )
+            : const CustomPaint(painter: _Glyph(false)),
       ),
       const Spacer(),
       const _Label('APP LIBRARY', _white),
@@ -246,6 +299,7 @@ class _Card extends StatelessWidget {
   );
 
   Widget _icon(Color foreground) {
+    if (entry.id == castId) return const CustomPaint(painter: _CastIcon());
     if (entry.id == controlsId) return const CustomPaint(painter: _Glyph(true));
     if (entry.id == galleryId) {
       return const ClipRRect(
@@ -346,4 +400,38 @@ class _Glyph extends CustomPainter {
 
   @override
   bool shouldRepaint(_Glyph old) => old.controls != controls;
+}
+
+class _CastIcon extends CustomPainter {
+  const _CastIcon();
+  @override
+  void paint(Canvas canvas, Size size) {
+    final pen = Paint()
+      ..style = PaintingStyle.stroke
+      ..color = _white
+      ..strokeWidth = 3.5
+      ..strokeCap = StrokeCap.round;
+    canvas.drawPath(
+      Path()
+        ..moveTo(3, 18)
+        ..lineTo(3, 7)
+        ..lineTo(47, 7)
+        ..lineTo(47, 41)
+        ..lineTo(30, 41),
+      pen,
+    );
+    for (final r in [11.0, 20.0]) {
+      canvas.drawArc(
+        Rect.fromCircle(center: const Offset(3, 41), radius: r),
+        -1.57,
+        1.57,
+        false,
+        pen,
+      );
+    }
+    canvas.drawCircle(const Offset(4, 40), 3, pen..style = PaintingStyle.fill);
+  }
+
+  @override
+  bool shouldRepaint(_CastIcon old) => false;
 }

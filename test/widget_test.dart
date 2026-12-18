@@ -94,6 +94,59 @@ void main() {
     focused(tester, 'local:library');
   });
 
+  testWidgets(
+    'dashboard scrolls to the last row, and Back returns to the top',
+    (tester) async {
+      final apps = FakeApps()
+        ..entries = [
+          for (var i = 0; i < 18; i++)
+            AppEntry('id$i', 'App ${i.toString().padLeft(2, '0')}'),
+        ];
+      await tester.pumpWidget(FlutterTV(apps: apps));
+      await tester.pumpAndSettle();
+      for (int i = 0; i < 5; i++) {
+        await press(tester, down);
+      }
+      focused(tester, 'id17');
+      expect(find.text('Back   •   Top'), findsOneWidget);
+      expect(
+        tester.getRect(find.byKey(const ValueKey('id17'))).bottom,
+        lessThan(600),
+      );
+      await press(tester, LogicalKeyboardKey.select);
+      expect(apps.launched, ['id17']);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      focused(tester, 'local:library');
+    },
+  );
+
+  testWidgets(
+    'Cast screen routes both receiver choices to installed activities',
+    (tester) async {
+      const android = 'com.hisilicon.miracast/Receiver';
+      const ios = 'com.nero.swiftlink.mirror.tv/Receiver';
+      final apps = FakeApps()
+        ..entries = [
+          const AppEntry(android, 'Miracast'),
+          const AppEntry(ios, '1001 TVs'),
+        ];
+      await tester.pumpWidget(FlutterTV(apps: apps));
+      await tester.pumpAndSettle();
+      await press(tester, right);
+      focused(tester, 'local:cast');
+      await press(tester, LogicalKeyboardKey.select);
+      expect(find.text('IPHONE + ANDROID'), findsOneWidget);
+      await press(tester, LogicalKeyboardKey.select);
+      await press(tester, right);
+      await press(tester, LogicalKeyboardKey.select);
+      expect(apps.launched, [android, ios]);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      focused(tester, 'local:cast');
+    },
+  );
+
   testWidgets('720p edges, selection and Android Back restore focus', (
     tester,
   ) async {
@@ -139,7 +192,7 @@ void main() {
       await tester.pumpWidget(FlutterTV(apps: apps));
       await tester.pumpAndSettle();
       focused(tester, 'local:library');
-      expect(apps.requested.length, 5);
+      expect(apps.requested.length, 9);
       await press(tester, LogicalKeyboardKey.enter);
       focused(tester, 'local:controls');
       expect(apps.requested.length, 9);

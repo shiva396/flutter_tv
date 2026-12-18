@@ -17,8 +17,7 @@ class TvGrid<T extends Object> extends StatefulWidget {
     this.spacing = 24,
     this.aspectRatio = 1.6,
   }) : assert(columns > 0),
-       assert(visibleRows == null || visibleRows > 0),
-       assert(cells == null || visibleRows == null);
+       assert(visibleRows == null || visibleRows > 0);
 
   final List<T> items;
   final int columns;
@@ -51,6 +50,17 @@ class _TvGridState<T extends Object> extends State<TvGrid<T>> {
     final rows = widget.visibleRows;
     if (rows == null || widget.items.isEmpty) {
       _firstRow = 0;
+      return;
+    }
+    final cells = widget.cells;
+    if (cells != null) {
+      final top = cells.indexOf(index) ~/ widget.columns;
+      final bottom = cells.lastIndexOf(index) ~/ widget.columns;
+      final end = (cells.length ~/ widget.columns - rows).clamp(
+        0,
+        cells.length,
+      );
+      _firstRow = _firstRow.clamp(bottom - rows + 1, top).clamp(0, end);
       return;
     }
     final row = index ~/ widget.columns;
@@ -178,14 +188,16 @@ class _TvGridState<T extends Object> extends State<TvGrid<T>> {
 
   @override
   Widget build(BuildContext context) {
-    final visible = widget.items
-        .skip(_start)
-        .take(
-          widget.visibleRows == null
-              ? widget.items.length
-              : widget.visibleRows! * widget.columns,
-        )
-        .toList();
+    final visible = widget.cells != null
+        ? widget.items
+        : widget.items
+              .skip(_start)
+              .take(
+                widget.visibleRows == null
+                    ? widget.items.length
+                    : widget.visibleRows! * widget.columns,
+              )
+              .toList();
     return Shortcuts(
       shortcuts: const <ShortcutActivator, Intent>{
         ..._directions,
@@ -262,23 +274,45 @@ class _TvGridState<T extends Object> extends State<TvGrid<T>> {
     final columns = widget.columns;
     final rows = cells.length ~/ columns;
     final gap = widget.spacing;
+    final viewport = widget.visibleRows ?? rows;
     return LayoutBuilder(
       builder: (_, constraints) {
-        final w = (constraints.maxWidth + gap) / columns;
-        final h = (constraints.maxHeight + gap) / rows;
-        return Stack(
-          clipBehavior: Clip.none,
-          children: [
-            for (final (i, id) in widget.items.indexed)
-              Positioned(
-                key: ObjectKey(_nodes[id]),
-                left: cells.indexOf(i) % columns * w,
-                top: cells.indexOf(i) ~/ columns * h,
-                right: (columns - 1 - cells.lastIndexOf(i) % columns) * w,
-                bottom: (rows - 1 - cells.lastIndexOf(i) ~/ columns) * h,
-                child: _tile(id),
-              ),
-          ],
+        // Include focus rings inside the clip. Only build cards that intersect
+        // the moving viewport, even when the device has many installed apps.
+        const inset = 9.0;
+        final w = (constraints.maxWidth + gap - inset * 2) / columns;
+        final h = (constraints.maxHeight + gap - inset * 2) / viewport;
+        final tiles = <Widget>[];
+        for (final (i, id) in widget.items.indexed) {
+          final first = cells.indexOf(i);
+          final last = cells.lastIndexOf(i);
+          final top = first ~/ columns;
+          final bottom = last ~/ columns;
+          if (bottom < _firstRow - 1 || top >= _firstRow + viewport + 1) {
+            continue;
+          }
+          tiles.add(
+            Positioned(
+              key: ObjectKey(_nodes[id]),
+              left: inset + first % columns * w,
+              top: inset + top * h,
+              width: (last % columns - first % columns + 1) * w - gap,
+              height: (bottom - top + 1) * h - gap,
+              child: _tile(id),
+            ),
+          );
+        }
+        return ClipRect(
+          child: TweenAnimationBuilder<double>(
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 160),
+            curve: Curves.easeOutCubic,
+            tween: Tween(end: _firstRow.toDouble()),
+            builder: (_, row, child) =>
+                Transform.translate(offset: Offset(0, -row * h), child: child),
+            child: Stack(clipBehavior: Clip.none, children: tiles),
+          ),
         );
       },
     );
