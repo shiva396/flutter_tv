@@ -19,7 +19,7 @@ Edit [collections.json](native-player/src/main/res/raw/collections.json). Use a 
 
 ## Run checks
 
-Follow the [build guide](README.md#build-and-install), then run from the root.
+Follow the [build guide](docs/build.md), then run from the root.
 
 ```sh
 flutter analyze lib test

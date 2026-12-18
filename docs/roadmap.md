@@ -2,6 +2,10 @@
 
 These are proposals. Each row is a separate change that can be measured and reverted.
 
+## Updates from the TV
+
+Today both apps support [manual updates](install.md#updates). A future **Check for updates** button could show the installed version and the latest release for each app. Let the viewer choose when to download, verify the package name, version and signing certificate, then ask Android to confirm installation. Keep the existing app and settings if the viewer cancels or the connection fails. Test both apps independently, including low storage, mismatched signatures and switching back to the original Home screen.
+
 ## First experiments
 
 | Priority | Change | Evidence to collect |
