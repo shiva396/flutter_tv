@@ -1,0 +1,42 @@
+# Repeat the launcher benchmark
+
+These scripts target the Android 9 shell and SurfaceFlinger output on the hi352l. They interrupt viewing, force-stop each selected launcher, foreground Binge Watch, then send Left and Right to the TV. Use an authorized test device with no unsaved work. They do not clear app data or set Home. Installing additional launchers can reset Android's Home choice. Record it before installing anything and verify it again afterwards.
+
+1. Install Android SDK platform-tools, platform 36, Build Tools 36.0.0 and a JDK with javac. Set ANDROID_HOME and ANDROID_SERIAL. From the repository root run the following commands.
+
+```sh
+adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME
+sh tools/benchmark/prepare.sh
+python3 -B tools/benchmark/test_report.py
+```
+
+2. Install Flutter TV, Binge Watch and the [tested launchers](../../docs/benchmarks/hi352l.md). Complete onboarding and dismiss permission prompts. Leave Binge Watch on its home page. Ensure every initial launcher row has at least two shortcuts and that Right then Left moves focus. Check the actual layer names with `adb shell dumpsys SurfaceFlinger --list` while each launcher is visible. Adjust run.sh for other firmware. Wait until the device is quiet and keep the app set, output mode, network and power settings fixed.
+3. Keep the remote untouched. The four rounds put each launcher in every position once. Save raw logs locally and inspect them before using any numbers. A missing foreground, permission dialog or incomplete trial requires a rerun. A process restart invalidates the warm result.
+
+```sh
+mkdir -p discovery-local
+adb shell sh -s -- ours tv proj fl tv fl ours proj fl proj tv ours proj ours fl tv \
+  <tools/benchmark/run.sh >discovery-local/run.log 2>&1 &&
+python3 -B tools/benchmark/report.py <discovery-local/run.log >discovery-local/trials.csv
+```
+
+4. For a paired build comparison, repeat the same procedure after installing a compatible update. Use the same device signing key. Record the APK hashes and build flags. The parser prints medians in ms, KiB and percent to stderr. Empty cells indicate unavailable measurements. Check that SurfaceFlinger returned the right layer before interpreting frame timings.
+5. For a separate settled check, run the following after testing. Each block prints the process name, two pairs of CPU ticks and uptime seconds, then memory in KiB. Divide the tick difference by elapsed seconds and multiply by 100 divided by the clock rate from the CPU line in the trial log.
+
+```sh
+adb shell sh -s -- dev.shiva.flutter_tv/.MainActivity com.tvlauncher/.MainActivity \
+  me.efesser.flauncher/.MainActivity com.spocky.projengmenu/.ui.home.MainActivity \
+  <tools/benchmark/idle.sh >discovery-local/idle.log
+adb shell rm -f /data/local/tmp/flutter-tv-bench.jar
+adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME
+```
+
+Remove only apps installed for testing. Keep APKs, device identifiers and raw system logs out of Git. Publish aggregate results and sanitized trial rows with the device and firmware limitations.
+
+## Verify published numbers without a TV
+
+```sh
+python3 -B tools/benchmark/report.py --csv <docs/benchmarks/hi352l.csv
+```
+
+The summary groups trials by target and pools nonempty key timings. The CSV rounds raw samples to three decimal places. Divide PSS by 1024 for MiB. An empty idle frame count indicates truncated history. A zero counts no observed frames in the preceding four seconds on that layer.
