@@ -138,36 +138,45 @@ class _HomeState extends State<_Home> with WidgetsBindingObserver {
     final generation = ++_refreshGeneration;
     final previous = _entries;
     try {
-      final apps = [...await widget.apps.list()];
-      final isHome = await TvServices.isHome();
-      final stored = _loading ? await TvServices.favorites() : _favorites;
+      // App enumeration and the system channel use independent Android queues.
+      final (available, isHome, stored) = await (
+        widget.apps.list(),
+        TvServices.isHome(),
+        _loading ? TvServices.favorites() : Future.value(_favorites),
+      ).wait;
       if (!mounted || generation != _refreshGeneration) return;
+      // Android can return the same launches in a different order on resume.
+      // Compare the visible catalog before allocating sort keys or rebuilding.
+      final visible = <String, AppEntry>{
+        for (final app in available)
+          if (!app.id.startsWith('com.vstv.mercurytransit/')) app.id: app,
+      };
+      if (!_loading &&
+          _isHome == isHome &&
+          previous.length == visible.length + 1 &&
+          visible.values.every((app) {
+            final old = previous[app.id];
+            return old != null && old.label == app.label && old.tv == app.tv;
+          })) {
+        return;
+      }
+      final apps = [
+        for (final app in visible.values) (app, app.label.toLowerCase()),
+      ];
       apps.sort((a, b) {
-        if (a.tv != b.tv) return a.tv ? -1 : 1;
-        final byName = a.label.toLowerCase().compareTo(b.label.toLowerCase());
-        return byName != 0 ? byName : a.id.compareTo(b.id);
+        if (a.$1.tv != b.$1.tv) return a.$1.tv ? -1 : 1;
+        final byName = a.$2.compareTo(b.$2);
+        return byName != 0 ? byName : a.$1.id.compareTo(b.$1.id);
       });
       final entries = {
         _controls.id: _controls,
-        for (final app in apps)
-          if (!app.id.startsWith('com.vstv.mercurytransit/')) app.id: app,
+        for (final (app, _) in apps) app.id: app,
       };
       for (final id
           in _icons.keys.where((id) => !entries.containsKey(id)).toList()) {
         _icons.remove(id)!.then((image) {
           image?.evict();
         });
-      }
-      // Resume still queries Android so installs and removals are visible.
-      // Avoid rebuilding the entire dashboard on an unchanged response.
-      if (!_loading &&
-          _isHome == isHome &&
-          previous.length == entries.length &&
-          entries.values.every((app) {
-            final old = previous[app.id];
-            return old != null && old.label == app.label && old.tv == app.tv;
-          })) {
-        return;
       }
       if (!entries.containsKey(_selection.value)) {
         _selection.value = entries.keys.first;

@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_tv/apps.dart';
+import 'package:flutter_tv/dashboard.dart' show Dashboard;
 import 'package:flutter_tv/main.dart';
 import 'package:flutter_tv/navigation/tv_grid.dart';
 
@@ -31,6 +34,13 @@ class FakeApps implements AppCatalog {
   }
 }
 
+class DelayedApps extends FakeApps {
+  final ready = Completer<List<AppEntry>>();
+
+  @override
+  Future<List<AppEntry>> list() => ready.future;
+}
+
 void main() {
   setUp(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -54,6 +64,30 @@ void main() {
     final tile = tester.widget<Focus>(find.byKey(ValueKey(id)));
     expect(tile.focusNode!.hasPrimaryFocus, isTrue, reason: 'Expected $id');
   }
+
+  testWidgets('home queries independent settings during slow app discovery', (
+    tester,
+  ) async {
+    final apps = DelayedApps();
+    final calls = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('dev.shiva.flutter_tv/services'),
+      (call) async {
+        calls.add(call.method);
+        if (call.method == 'isHome') return true;
+        if (call.method == 'favorites') return ['id'];
+        return null;
+      },
+    );
+    await tester.pumpWidget(FlutterTV(apps: apps));
+    expect(calls, containsAll(['isHome', 'favorites']));
+    expect(find.text('Loading apps…'), findsOneWidget);
+    apps.ready.complete([const AppEntry('id', 'Weather')]);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('pin:id')), findsOneWidget);
+    focused(tester, 'local:controls');
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 
   testWidgets(
     'home requests one installed icon and opens Binge Watch directly',
@@ -232,6 +266,43 @@ void main() {
       focused(tester, 'local:controls');
       expect(apps.requested.length, 20);
       expect(apps.requested.toSet().length, 20);
+    },
+  );
+
+  testWidgets(
+    'resume ignores enumeration order but refreshes names and TV priority',
+    (tester) async {
+      final apps = FakeApps()
+        ..entries = [
+          const AppEntry('b', 'Beta'),
+          const AppEntry('a', 'alpha'),
+          const AppEntry('com.vstv.mercurytransit/Hidden', 'Hidden'),
+        ];
+      await tester.pumpWidget(FlutterTV(apps: apps));
+      await tester.pumpAndSettle();
+      Dashboard dashboard() => tester.widget<Dashboard>(find.byType(Dashboard));
+      Future<void> resume() async {
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.inactive,
+        );
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
+        await tester.pumpAndSettle();
+      }
+
+      final before = dashboard().entries;
+      expect(before.keys, ['local:controls', 'a', 'b']);
+      apps.entries = apps.entries.reversed.toList();
+      await resume();
+      expect(dashboard().entries, same(before));
+      apps.entries = [
+        const AppEntry('a', 'alpha'),
+        const AppEntry('b', 'Zulu', tv: true),
+      ];
+      await resume();
+      expect(dashboard().entries.keys, ['local:controls', 'b', 'a']);
+      expect(dashboard().entries['b']!.label, 'Zulu');
     },
   );
 
