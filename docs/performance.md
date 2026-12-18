@@ -1,0 +1,24 @@
+# hi352l performance notes
+
+## Flutter web in a separate browser, 18 December 2026
+
+The TV exposes 485,884 KiB RAM and 300,996 KiB compressed swap. The system WebView 66 reported a syntax error in Flutter bootstrap. The isolated GeckoView 162 test app reached sign-in. The deployed bootstrap maps CanvasKit to dart2js and Skwasm to dart2wasm. Android logged canvaskit.js. No specific cause for Flutter selecting that path was established.
+
+During sign-in the TV reached 4,680 KiB available with swap full. Android reported an unresponsive service. The Flutter launcher was absent from the process list at that point. Stopping the test app stalled and a restart was requested. Avoid another full-size browser run without a recovery plan.
+
+## Launcher 0.4.4
+
+On Android memory pressure, drop cached icon references and parsed Lottie compositions. On resume, prune removed applications and skip unchanged dashboard rebuilds. Retain automatic collection. There is no evidence that a forced collection in the launcher could reclaim the browser's working set.
+
+## Comparing releases
+
+1. Connect the authorized TV. Run `tools/tv-profile.sh "$ANDROID_SERIAL"` after a minute idle on Home. Save output only under discovery-local.
+2. Use the same D-pad sequence on each build. Open All apps, traverse the same rows, return Home, and repeat five times. Capture another snapshot after returning and after a minute idle.
+3. Compare available memory, swap free and process PSS across the same checkpoints. A missing process is not a zero-memory sample. Avoid repeated dumps under pressure.
+4. Android gfxinfo counters are cumulative and can omit Flutter surface frames. For Flutter frame timings, use a profile build with Flutter frame instrumentation. Do not infer Flutter frame rates from Android UI counters.
+
+## Launcher 0.4.5
+
+The dashboard records first and last cells for each item when the grid changes. Previously it searched both ends of the entire cell list for each item on each layout, including off-screen ones. The index takes two integer slots per item. The layout loop now has linear cost in the number of items. This is an algorithmic improvement. Frame time and memory savings require measurement on the TV.
+
+Flutter TV omits Mercury Transit from the dashboard and app library. This does not change Android's preferred Home or disable an OEM package. The profile script reports both the resolved Home and the foreground window to distinguish a changed preference from another app bringing the OEM menu forward. Collect these before pressing Home after startup.

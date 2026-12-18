@@ -219,6 +219,40 @@ void main() {
     },
   );
 
+  testWidgets('memory pressure drops icon references without losing focus', (
+    tester,
+  ) async {
+    final apps = FakeApps()..entries = [const AppEntry('s', 'Settings')];
+    await tester.pumpWidget(FlutterTV(apps: apps));
+    await tester.pumpAndSettle();
+    expect(apps.requested, ['s']);
+    tester.binding.handleMemoryPressure();
+    await tester.pumpAndSettle();
+    focused(tester, 'local:library');
+    expect(apps.requested, ['s']);
+    await press(tester, LogicalKeyboardKey.enter);
+    expect(apps.requested, ['s', 's']);
+    focused(tester, 'local:controls');
+  });
+
+  testWidgets('the stock launcher is absent from both app lists', (
+    tester,
+  ) async {
+    const stock = 'com.vstv.mercurytransit/com.vstv.mercurytransit.TheActivity';
+    final apps = FakeApps()
+      ..entries = [
+        const AppEntry(stock, 'Mercury Transit', tv: true),
+        const AppEntry('settings', 'Settings'),
+      ];
+    await tester.pumpWidget(FlutterTV(apps: apps));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey(stock)), findsNothing);
+    await press(tester, LogicalKeyboardKey.enter);
+    expect(find.byKey(const ValueKey(stock)), findsNothing);
+    expect(find.byKey(const ValueKey('settings')), findsOneWidget);
+    expect(apps.requested, isNot(contains(stock)));
+  });
+
   testWidgets('OK retries failed listing and a failed launch keeps focus', (
     tester,
   ) async {

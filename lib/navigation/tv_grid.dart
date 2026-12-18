@@ -43,6 +43,9 @@ class _TvGridState<T extends Object> extends State<TvGrid<T>> {
   T? _current;
   int _firstRow = 0;
   int _cell = 0;
+  // Index rectangular spans once per layout change, outside key handling.
+  List<int> _first = const [];
+  List<int> _last = const [];
 
   int get _start => _firstRow * widget.columns;
 
@@ -54,8 +57,8 @@ class _TvGridState<T extends Object> extends State<TvGrid<T>> {
     }
     final cells = widget.cells;
     if (cells != null) {
-      final top = cells.indexOf(index) ~/ widget.columns;
-      final bottom = cells.lastIndexOf(index) ~/ widget.columns;
+      final top = _first[index] ~/ widget.columns;
+      final bottom = _last[index] ~/ widget.columns;
       final end = (cells.length ~/ widget.columns - rows).clamp(
         0,
         cells.length,
@@ -100,6 +103,17 @@ class _TvGridState<T extends Object> extends State<TvGrid<T>> {
   }
 
   void _syncItems() {
+    final cells = widget.cells;
+    if (cells != null) {
+      _first = List.filled(widget.items.length, -1);
+      _last = List.filled(widget.items.length, -1);
+      for (var cell = 0; cell < cells.length; cell++) {
+        final index = cells[cell];
+        if (_first[index] == -1) _first[index] = cell;
+        _last[index] = cell;
+      }
+      assert(!_first.contains(-1), 'Each item needs at least one cell');
+    }
     final ids = widget.items.toSet();
     assert(ids.length == widget.items.length, 'Duplicate TV grid ID');
     final restore = _nodes[_current]?.hasFocus ?? false;
@@ -159,7 +173,7 @@ class _TvGridState<T extends Object> extends State<TvGrid<T>> {
         ? i
         : _cell < cells.length && cells[_cell] == i
         ? _cell
-        : cells.indexOf(i);
+        : _first[i];
     if (cell < 0) return;
     int next;
     do {
@@ -284,8 +298,8 @@ class _TvGridState<T extends Object> extends State<TvGrid<T>> {
         final h = (constraints.maxHeight + gap - inset * 2) / viewport;
         final tiles = <Widget>[];
         for (final (i, id) in widget.items.indexed) {
-          final first = cells.indexOf(i);
-          final last = cells.lastIndexOf(i);
+          final first = _first[i];
+          final last = _last[i];
           final top = first ~/ columns;
           final bottom = last ~/ columns;
           if (bottom < _firstRow - 1 || top >= _firstRow + viewport + 1) {

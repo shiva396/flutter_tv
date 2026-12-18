@@ -151,7 +151,6 @@ class _Card extends StatelessWidget {
     'com.android.vending' => 'DISCOVER',
     'org.videolan.vlc' => 'MEDIA PLAYER',
     'com.android.tv.settings' => 'SYSTEM',
-    'com.vstv.mercurytransit' => 'ORIGINAL MENU',
     _ => entry.tv ? 'TV APP' : 'APP',
   };
 

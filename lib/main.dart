@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:lottie/lottie.dart';
 
 import 'apps.dart';
 import 'casting.dart';
@@ -45,7 +46,7 @@ class _Home extends StatefulWidget {
   State<_Home> createState() => _HomeState();
 }
 
-class _HomeState extends State<_Home> {
+class _HomeState extends State<_Home> with WidgetsBindingObserver {
   static const _controls = AppEntry(controlsId, 'TV controls');
   bool _isHome = false;
   bool _library = false;
@@ -64,6 +65,7 @@ class _HomeState extends State<_Home> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     TvServices.onHome(() {
       if (!mounted) return;
       Navigator.of(context).popUntil((route) => route.isFirst);
@@ -75,6 +77,7 @@ class _HomeState extends State<_Home> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     TvServices.onHome(null);
     _lifecycle.dispose();
     _dismiss?.cancel();
@@ -82,12 +85,23 @@ class _HomeState extends State<_Home> {
     super.dispose();
   }
 
+  @override
+  void didHaveMemoryPressure() {
+    // Flutter clears decoded images. Release the encoded bytes and parsed
+    // animations we own without forcing a collection or rebuilding the grid.
+    _icons.clear();
+    Lottie.cache.clear();
+  }
+
+  int _refreshGeneration = 0;
+
   Future<void> _refresh() async {
+    final generation = ++_refreshGeneration;
     final previous = _entries;
     try {
       final apps = [...await widget.apps.list()];
       final isHome = await TvServices.isHome();
-      if (!mounted) return;
+      if (!mounted || generation != _refreshGeneration) return;
       apps.sort((a, b) {
         if (a.tv != b.tv) return a.tv ? -1 : 1;
         final byName = a.label.toLowerCase().compareTo(b.label.toLowerCase());
@@ -95,9 +109,27 @@ class _HomeState extends State<_Home> {
       });
       final entries = {
         _controls.id: _controls,
-        for (final app in apps) app.id: app,
+        for (final app in apps)
+          if (!app.id.startsWith('com.vstv.mercurytransit/')) app.id: app,
         _gallery.id: _gallery,
       };
+      for (final id
+          in _icons.keys.where((id) => !entries.containsKey(id)).toList()) {
+        _icons.remove(id)!.then((image) {
+          image?.evict();
+        });
+      }
+      // Resume still queries Android so installs and removals are visible.
+      // Avoid rebuilding the entire dashboard on an unchanged response.
+      if (!_loading &&
+          _isHome == isHome &&
+          previous.length == entries.length &&
+          entries.values.every((app) {
+            final old = previous[app.id];
+            return old != null && old.label == app.label && old.tv == app.tv;
+          })) {
+        return;
+      }
       if (!entries.containsKey(_selection.value)) {
         _selection.value = entries.keys.first;
       }
@@ -107,7 +139,7 @@ class _HomeState extends State<_Home> {
         _isHome = isHome;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || generation != _refreshGeneration) return;
       setState(() => _loading = false);
       if (previous.isNotEmpty) _notify('Could not refresh apps');
     }
