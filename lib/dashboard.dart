@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 
 import 'apps.dart';
 import 'casting.dart';
+import 'gradient_painters.dart';
 import 'skins.dart';
 import 'tv_icons.dart';
 
@@ -485,22 +486,12 @@ class _Shortcut extends StatelessWidget {
                       },
                     ),
             ),
+            const CustomPaint(painter: CardShade()),
             DecoratedBox(
               decoration: BoxDecoration(
                 border: Border.all(
                   color: focused ? TvSkin.of(context).accent : _line,
                   width: focused ? 3 : 1,
-                ),
-                gradient: const LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Color(0x00000202),
-                    Color(0x00000202),
-                    Color(0xed000404),
-                    Color(0xff000303),
-                  ],
-                  stops: [0, .38, .78, 1],
                 ),
               ),
             ),

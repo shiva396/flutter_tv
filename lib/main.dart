@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 
 import 'apps.dart';
 import 'casting.dart';
+import 'gradient_painters.dart';
 import 'dashboard.dart';
 import 'navigation/tv_grid.dart';
 import 'status_bar.dart';
@@ -328,16 +329,7 @@ class _HomeState extends State<_Home> with WidgetsBindingObserver {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              if (!_library)
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topRight,
-                      end: Alignment.bottomLeft,
-                      colors: [skin.start, skin.surface, skin.end],
-                    ),
-                  ),
-                ),
+              if (!_library) CustomPaint(painter: HomeBackdrop(skin)),
               if (!_library)
                 Positioned.fill(
                   left: 34,
