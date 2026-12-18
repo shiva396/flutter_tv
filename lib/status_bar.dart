@@ -6,11 +6,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import 'theme.dart';
+import 'skins.dart';
 import 'tv_controls.dart';
 
 /// Only refresh the small status area when its values actually change.
 class StatusBar extends StatefulWidget {
-  const StatusBar({super.key});
+  const StatusBar({super.key, this.node, this.onOpen, this.onDown});
+  final FocusNode? node;
+  final VoidCallback? onOpen, onDown;
   @override
   State<StatusBar> createState() => _StatusBarState();
 }
@@ -121,12 +124,48 @@ class _StatusBarState extends State<StatusBar> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (total > 0 && used != null) ...[
-            Text(
-              'RAM  $used / $total MiB',
-              style: const TextStyle(color: mint),
+          if (widget.node != null || total > 0) ...[
+            Focus(
+              focusNode: widget.node,
+              canRequestFocus: widget.node != null,
+              onKeyEvent: (_, event) {
+                if (event is! KeyDownEvent) return KeyEventResult.ignored;
+                final key = event.logicalKey;
+                if (key == LogicalKeyboardKey.arrowDown) {
+                  widget.onDown?.call();
+                } else if (key == LogicalKeyboardKey.select ||
+                    key == LogicalKeyboardKey.enter ||
+                    key == LogicalKeyboardKey.numpadEnter) {
+                  widget.onOpen?.call();
+                } else {
+                  return KeyEventResult.ignored;
+                }
+                return KeyEventResult.handled;
+              },
+              child: Builder(
+                builder: (context) {
+                  final active = Focus.of(context).hasPrimaryFocus;
+                  final accent = TvSkin.of(context).accent;
+                  return GestureDetector(
+                    onTap: widget.onOpen,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      color: active ? accent : const Color(0x00000000),
+                      child: Text(
+                        total > 0 && used != null
+                            ? 'RAM  $used / $total MiB'
+                            : 'TV info',
+                        style: TextStyle(color: active ? background : accent),
+                      ),
+                    ),
+                  );
+                },
+              ),
             ),
-            const SizedBox(width: 24),
+            const SizedBox(width: 14),
           ],
           if (transport != null) ...[
             if (transport == 'Wi-Fi') ...[

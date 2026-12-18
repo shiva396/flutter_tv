@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_tv/apps.dart';
 import 'package:flutter_tv/main.dart';
 import 'package:flutter_tv/navigation/tv_grid.dart';
-import 'package:flutter_tv/scene.dart';
 
 class FakeApps implements AppCatalog {
   List<AppEntry> entries = [];
@@ -56,19 +55,20 @@ void main() {
     expect(tile.focusNode!.hasPrimaryFocus, isTrue, reason: 'Expected $id');
   }
 
-  testWidgets('home requests one installed icon and opens Binge Watch directly', (
-    tester,
-  ) async {
-    const movie = 'dev.shiva.player/MainActivity';
-    final apps = FakeApps()..entries = [const AppEntry(movie, 'Binge Watch')];
-    await tester.pumpWidget(FlutterTV(apps: apps));
-    await tester.pumpAndSettle();
-    focused(tester, movie);
-    expect(find.byType(Image), findsNothing);
-    expect(apps.requested, [movie]);
-    await press(tester, LogicalKeyboardKey.enter);
-    expect(apps.launched, [movie]);
-  });
+  testWidgets(
+    'home requests one installed icon and opens Binge Watch directly',
+    (tester) async {
+      const movie = 'dev.shiva.player/MainActivity';
+      final apps = FakeApps()..entries = [const AppEntry(movie, 'Binge Watch')];
+      await tester.pumpWidget(FlutterTV(apps: apps));
+      await tester.pumpAndSettle();
+      focused(tester, movie);
+      expect(find.byType(Image), findsNothing);
+      expect(apps.requested, [movie]);
+      await press(tester, LogicalKeyboardKey.enter);
+      expect(apps.launched, [movie]);
+    },
+  );
 
   testWidgets('rail, carousel and favorite rows return focus predictably', (
     tester,
@@ -85,7 +85,7 @@ void main() {
     await press(tester, left);
     focused(tester, 'rail:local:library');
     await press(tester, down);
-    focused(tester, 'rail:local:gallery');
+    focused(tester, 'rail:local:controls');
     await press(tester, right);
     focused(tester, video);
     await press(tester, down);
@@ -186,36 +186,13 @@ void main() {
     },
   );
 
-  testWidgets('720p edges, selection and Android Back restore focus', (
-    tester,
-  ) async {
+  testWidgets('720p launcher omits the Landscapes gallery', (tester) async {
     await tester.binding.setSurfaceSize(const Size(1280, 720));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(FlutterTV(apps: FakeApps()));
     await tester.pumpAndSettle();
-    await press(tester, right);
-    await press(tester, LogicalKeyboardKey.select);
-    await tester.pumpAndSettle();
-    focused(tester, Scene.alpine);
-    for (final key in [left, up, LogicalKeyboardKey.audioVolumeUp]) {
-      await press(tester, key);
-      focused(tester, Scene.alpine);
-    }
-    for (final key in [right, right, right, right]) {
-      await press(tester, key);
-    }
-    focused(tester, Scene.night);
-    for (final key in [down, down, left, up]) {
-      await press(tester, key);
-    }
-    focused(tester, Scene.dunes);
-    for (final key in [LogicalKeyboardKey.select, LogicalKeyboardKey.enter]) {
-      await press(tester, key);
-      expect(find.text('Back to return'), findsOneWidget);
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
-      focused(tester, Scene.dunes);
-    }
+    expect(find.text('Landscapes'), findsNothing);
+    focused(tester, 'local:controls');
   });
 
   testWidgets(

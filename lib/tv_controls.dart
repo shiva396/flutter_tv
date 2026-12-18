@@ -17,6 +17,23 @@ class TvServices {
     );
   }
 
+  static Future<String?> skin() async {
+    try {
+      return await _channel.invokeMethod<String>('skin');
+    } on PlatformException {
+      return null;
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
+  static Future<void> saveSkin(String name) =>
+      _channel.invokeMethod<void>('saveSkin', name);
+  static Future<String?> check(String kind) =>
+      _channel.invokeMethod<String>('check', kind);
+  static Future<Map<String, String>> device() async =>
+      await _channel.invokeMapMethod<String, String>('device') ?? {};
+
   static Future<List<String>?> favorites() async {
     try {
       return await _channel.invokeListMethod<String>('favorites');

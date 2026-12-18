@@ -6,14 +6,13 @@ import 'package:flutter/widgets.dart';
 
 import 'apps.dart';
 import 'casting.dart';
-import 'theme.dart';
+import 'skins.dart';
 import 'tv_icons.dart';
 
 const paper = Color(0xff020e0b);
 const ink = Color(0xfff6f8ff);
 const libraryId = 'local:library';
 const controlsId = 'local:controls';
-const galleryId = 'local:gallery';
 const editId = 'local:edit';
 const favoriteLimit = 5;
 
@@ -22,7 +21,6 @@ enum _ShortcutStyle {
   library(Icons.apps_rounded, 0xff46efac),
   video(Icons.smart_display_rounded, 0xffff4646),
   media(Icons.headphones_rounded, 0xffff7948),
-  scenery(Icons.landscape_rounded, 0xffcf9be8),
   cast(Icons.cast_rounded, 0xff2bdeb9),
   store(Icons.shopping_bag_rounded, 0xffac6af7),
   browser(Icons.public_rounded, 0xff6299fc),
@@ -47,7 +45,6 @@ const _packages = {
 
 _ShortcutStyle _art(String id) => switch (id) {
   libraryId => _ShortcutStyle.library,
-  galleryId => _ShortcutStyle.scenery,
   controlsId => _ShortcutStyle.controls,
   castId => _ShortcutStyle.cast,
   _ => _packages[id.split('/').first]!,
@@ -68,7 +65,6 @@ List<AppEntry> shortcuts(Map<String, AppEntry> entries) {
     if (receivers(entries.values).isNotEmpty)
       const AppEntry(castId, 'Cast screen'),
     if (picks.isEmpty) entries[controlsId]!,
-    entries[galleryId]!,
     ?picks[_ShortcutStyle.browser],
     ?picks[_ShortcutStyle.store],
     if (picks.isNotEmpty) entries[controlsId]!,
@@ -87,6 +83,7 @@ List<String> defaultFavorites(Map<String, AppEntry> entries) {
 class Dashboard extends StatefulWidget {
   const Dashboard({
     super.key,
+    this.onHeader,
     required this.entries,
     required this.onOpen,
     required this.onPosition,
@@ -94,6 +91,7 @@ class Dashboard extends StatefulWidget {
     required this.favorites,
   });
   final Map<String, AppEntry> entries;
+  final ValueChanged<FocusNode>? onHeader;
   final List<String> favorites;
   final ValueChanged<String> onOpen;
   final ValueChanged<bool> onPosition;
@@ -127,7 +125,7 @@ class _DashboardState extends State<Dashboard> {
   void _sync() {
     cards = shortcuts(widget.entries);
     rail = [
-      for (final id in [libraryId, castId, galleryId, controlsId])
+      for (final id in [libraryId, castId, controlsId])
         ...cards.where((e) => e.id == id),
     ];
     pins = [
@@ -195,7 +193,9 @@ class _DashboardState extends State<Dashboard> {
       return KeyEventResult.handled;
     }
     _lastMove = event.timeStamp;
-    if (row == 0) {
+    if (row == 1 && dy == -1) {
+      widget.onHeader?.call(_nodes[_selected.value]!);
+    } else if (row == 0) {
       if (dx == 1) {
         _nodes[_selected.value]!.requestFocus();
       } else if (dy != 0) {
@@ -274,7 +274,9 @@ class _DashboardState extends State<Dashboard> {
                     height: 55,
                     decoration: BoxDecoration(
                       border: active ? Border.all(color: ink) : null,
-                      color: active ? mint : const Color(0x00000000),
+                      color: active
+                          ? TvSkin.of(context).accent
+                          : const Color(0x00000000),
                     ),
                     child: Icon(
                       _art(e.id).icon,
@@ -339,7 +341,9 @@ class _DashboardState extends State<Dashboard> {
                     child: Padding(
                       padding: const EdgeInsets.only(right: 4),
                       child: ColoredBox(
-                        color: e.id == selected ? mint : _line,
+                        color: e.id == selected
+                            ? TvSkin.of(context).accent
+                            : _line,
                         child: const SizedBox.expand(),
                       ),
                     ),
@@ -384,7 +388,11 @@ class _Heading extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      const SizedBox(width: 7, height: 7, child: ColoredBox(color: mint)),
+      SizedBox(
+        width: 7,
+        height: 7,
+        child: ColoredBox(color: TvSkin.of(context).accent),
+      ),
       const SizedBox(width: 11),
       Text(
         label.toUpperCase(),
@@ -423,11 +431,15 @@ class _Shortcut extends StatelessWidget {
         alignment: Alignment.center,
         padding: const EdgeInsets.all(5),
         decoration: BoxDecoration(
-          color: focused ? mint : const Color(0xff10211d),
+          color: focused ? TvSkin.of(context).accent : const Color(0xff10211d),
           border: Border.all(color: focused ? ink : _line),
         ),
         child: entry.id == editId
-            ? Icon(Icons.edit_outlined, size: 27, color: focused ? paper : mint)
+            ? Icon(
+                Icons.edit_outlined,
+                size: 27,
+                color: focused ? paper : TvSkin.of(context).accent,
+              )
             : label,
       );
     }
@@ -476,7 +488,7 @@ class _Shortcut extends StatelessWidget {
             DecoratedBox(
               decoration: BoxDecoration(
                 border: Border.all(
-                  color: focused ? mint : _line,
+                  color: focused ? TvSkin.of(context).accent : _line,
                   width: focused ? 3 : 1,
                 ),
                 gradient: const LinearGradient(
@@ -499,12 +511,12 @@ class _Shortcut extends StatelessWidget {
               child: label,
             ),
             if (focused)
-              const Positioned(
+              Positioned(
                 bottom: 16,
                 left: 103,
                 right: 103,
                 height: 3,
-                child: ColoredBox(color: mint),
+                child: ColoredBox(color: TvSkin.of(context).accent),
               ),
           ],
         ),

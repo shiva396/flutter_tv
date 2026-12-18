@@ -34,6 +34,18 @@ class TvServices(private val activity: Activity, messenger: BinaryMessenger) {
     init {
         channel.setMethodCallHandler { call, result ->
             when (call.method) {
+                "skin" -> result.success(activity.getPreferences(0).getString("skin",null))
+                "saveSkin" -> {
+                    activity.getPreferences(0).edit().putString("skin",call.arguments as? String).apply()
+                    result.success(null)
+                }
+                "device", "check" -> try {
+                    val checks=DeviceChecks(activity)
+                    if(call.method=="device")result.success(checks.device())
+                    else result.success(checks.run(call.arguments as? String))
+                } catch(e:Exception) {
+                    result.error("unavailable","Device service unavailable",null)
+                }
                 "favorites" -> {
                     val ids = activity.getPreferences(0).getString("favorites", null)
                     result.success(ids?.split("\n")?.filter { it.isNotEmpty() })
@@ -109,7 +121,7 @@ class TvServices(private val activity: Activity, messenger: BinaryMessenger) {
     @Suppress("DEPRECATION")
     private fun indicators(): Map<String, Any?> {
         val transport = runCatching { network() }.getOrDefault("Unknown")
-        val audio = activity.getSystemService(AudioManager::class.java)
+        val audio = runCatching { activity.getSystemService(AudioManager::class.java) }.getOrNull()
         val wifi = if (transport == "Wi-Fi") runCatching {
             activity.applicationContext.getSystemService(WifiManager::class.java)?.connectionInfo
         }.getOrNull() else null
@@ -128,15 +140,15 @@ class TvServices(private val activity: Activity, messenger: BinaryMessenger) {
             "askName" to (transport == "Wi-Fi" && ssid == null &&
                 activity.checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED),
             "bars" to wifi?.rssi?.takeIf { it in -126..-1 }?.let { WifiManager.calculateSignalLevel(it, 4) + 1 },
-            "volume" to audio?.getStreamVolume(AudioManager.STREAM_MUSIC),
-            "maxVolume" to audio?.getStreamMaxVolume(AudioManager.STREAM_MUSIC),
-            "muted" to audio?.isStreamMute(AudioManager.STREAM_MUSIC)
+            "volume" to runCatching { audio?.getStreamVolume(AudioManager.STREAM_MUSIC) }.getOrNull(),
+            "maxVolume" to runCatching { audio?.getStreamMaxVolume(AudioManager.STREAM_MUSIC) }.getOrNull(),
+            "muted" to runCatching { audio?.isStreamMute(AudioManager.STREAM_MUSIC) }.getOrNull()
         )
     }
 
     private fun status(): Map<String, Any?> {
         val pm = activity.packageManager
-        val homeInfo = homeInfo()
+        val homeInfo = runCatching { homeInfo() }.getOrNull()
         val ipv4 = runCatching {
             val manager = activity.getSystemService(ConnectivityManager::class.java)
             manager?.getLinkProperties(manager.activeNetwork)?.linkAddresses
@@ -146,7 +158,7 @@ class TvServices(private val activity: Activity, messenger: BinaryMessenger) {
             activity.getSystemService(TvInputManager::class.java)?.tvInputList
         }.getOrNull()
         val available = settings.filterValues { action ->
-            val info = pm.resolveActivity(Intent(action), 0)?.activityInfo
+            val info = runCatching { pm.resolveActivity(Intent(action), 0)?.activityInfo }.getOrNull()
             info != null && info.exported && !info.name.endsWith(".EmptyStubActivity")
         }.keys.toList()
         return indicators() + mapOf(

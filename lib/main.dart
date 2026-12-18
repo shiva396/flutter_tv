@@ -6,10 +6,10 @@ import 'package:flutter/widgets.dart';
 import 'apps.dart';
 import 'casting.dart';
 import 'dashboard.dart';
-import 'gallery.dart';
 import 'navigation/tv_grid.dart';
-import 'scene.dart';
 import 'status_bar.dart';
+import 'skins.dart';
+import 'device_panel.dart';
 import 'theme.dart';
 import 'tv_controls.dart';
 
@@ -30,10 +30,7 @@ class FlutterTV extends StatelessWidget {
       reverseTransitionDuration: Duration.zero,
       pageBuilder: (context, _, _) => builder(context),
     ),
-    routes: {
-      '/gallery': (_) => const Gallery(),
-      '/controls': (_) => const TvControls(),
-    },
+    routes: {'/controls': (_) => const TvControls()},
     home: _Home(apps),
   );
 }
@@ -48,7 +45,30 @@ class _Home extends StatefulWidget {
 
 class _HomeState extends State<_Home> with WidgetsBindingObserver {
   static const _controls = AppEntry(controlsId, 'TV controls');
+  final _skin = ValueNotifier(TvSkin.canopy);
+  final _ram = FocusNode(debugLabel: 'TV information');
+  FocusNode? _returnTo;
   bool _isHome = false;
+
+  void _about() {
+    Navigator.of(context).push(
+      PageRouteBuilder<void>(
+        transitionDuration: Duration.zero,
+        reverseTransitionDuration: Duration.zero,
+        pageBuilder: (_, a, b) => DevicePanel(skin: _skin),
+      ),
+    );
+  }
+
+  Future<void> _loadSkin() async {
+    final name = await TvServices.skin();
+    if (mounted && name != null) {
+      _skin.value =
+          TvSkin.values.where((s) => s.name == name).firstOrNull ??
+          TvSkin.canopy;
+    }
+  }
+
   bool _library = false;
   bool _editing = false;
   List<String>? _favorites;
@@ -71,7 +91,6 @@ class _HomeState extends State<_Home> with WidgetsBindingObserver {
 
   int _homeGeneration = 0;
   bool _awayFromStart = false;
-  static const _gallery = AppEntry(galleryId, 'Landscapes');
   final _icons = <String, Future<MemoryImage?>>{};
   final _selection = ValueNotifier<String?>(null);
   late final AppLifecycleListener _lifecycle;
@@ -84,6 +103,7 @@ class _HomeState extends State<_Home> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    _loadSkin();
     WidgetsBinding.instance.addObserver(this);
     TvServices.onHome(() {
       if (!mounted) return;
@@ -100,6 +120,8 @@ class _HomeState extends State<_Home> with WidgetsBindingObserver {
     TvServices.onHome(null);
     _lifecycle.dispose();
     _dismiss?.cancel();
+    _ram.dispose();
+    _skin.dispose();
     _selection.dispose();
     super.dispose();
   }
@@ -129,7 +151,6 @@ class _HomeState extends State<_Home> with WidgetsBindingObserver {
         _controls.id: _controls,
         for (final app in apps)
           if (!app.id.startsWith('com.vstv.mercurytransit/')) app.id: app,
-        _gallery.id: _gallery,
       };
       for (final id
           in _icons.keys.where((id) => !entries.containsKey(id)).toList()) {
@@ -212,8 +233,6 @@ class _HomeState extends State<_Home> with WidgetsBindingObserver {
         }
       } else if (id == _controls.id) {
         await Navigator.pushNamed(context, '/controls');
-      } else if (id == _gallery.id) {
-        await Navigator.pushNamed(context, '/gallery');
       } else {
         await widget.apps.launch(id);
       }
@@ -252,10 +271,14 @@ class _HomeState extends State<_Home> with WidgetsBindingObserver {
     onPopInvokedWithResult: (popped, _) {
       if (!popped) _showDashboard();
     },
-    child: _screen(),
+    child: SkinScope(
+      notifier: _skin,
+      child: Builder(builder: (context) => _screen(context)),
+    ),
   );
 
-  Widget _screen() {
+  Widget _screen(BuildContext context) {
+    final skin = TvSkin.of(context);
     if (_entries.isEmpty) {
       return ColoredBox(
         color: background,
@@ -292,12 +315,12 @@ class _HomeState extends State<_Home> with WidgetsBindingObserver {
             fit: StackFit.expand,
             children: [
               if (!_library)
-                const DecoratedBox(
+                DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topRight,
                       end: Alignment.bottomLeft,
-                      colors: [Color(0xff063427), paper, Color(0xff061e17)],
+                      colors: [skin.start, skin.surface, skin.end],
                     ),
                   ),
                 ),
@@ -360,12 +383,24 @@ class _HomeState extends State<_Home> with WidgetsBindingObserver {
                           ),
                         ),
                         const SizedBox(width: 22),
-                        const SizedBox(
+                        SizedBox(
                           width: 740,
                           child: FittedBox(
                             fit: BoxFit.scaleDown,
                             alignment: Alignment.centerRight,
-                            child: RepaintBoundary(child: StatusBar()),
+                            child: RepaintBoundary(
+                              child: StatusBar(
+                                node: _library ? null : _ram,
+                                onOpen: _about,
+                                onDown: () {
+                                  if (_returnTo?.context != null) {
+                                    _returnTo!.requestFocus();
+                                  } else {
+                                    _showDashboard();
+                                  }
+                                },
+                              ),
+                            ),
                           ),
                         ),
                       ],
@@ -376,6 +411,10 @@ class _HomeState extends State<_Home> with WidgetsBindingObserver {
                           ? _appList()
                           : Dashboard(
                               key: ValueKey(_homeGeneration),
+                              onHeader: (node) {
+                                _returnTo = node;
+                                _ram.requestFocus();
+                              },
                               onPosition: (away) {
                                 if (_awayFromStart != away) {
                                   if (_isHome) {
@@ -491,10 +530,7 @@ class _AppTile extends StatelessWidget {
             child: app.id == _HomeState._controls.id
                 ? const CustomPaint(painter: _ControlsIcon())
                 : icon == null
-                ? const ClipRRect(
-                    borderRadius: BorderRadius.all(Radius.circular(16)),
-                    child: CustomPaint(painter: Landscape(Scene.alpine)),
-                  )
+                ? Center(child: fallback)
                 : FutureBuilder(
                     future: icon,
                     builder: (_, snapshot) => Center(

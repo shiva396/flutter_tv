@@ -2,6 +2,11 @@ package dev.shiva.flutter_tv
 
 import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.LauncherApps
+import android.os.SystemClock
+import android.os.UserHandle
+import android.util.Log
+import java.util.concurrent.atomic.AtomicLong
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import io.flutter.embedding.android.FlutterActivity
@@ -14,6 +19,28 @@ class MainActivity : FlutterActivity() {
     // Accessed only on the channel's serial background queue.
     private var entries = emptyMap<String, Intent>()
 
+    // Callbacks run on the main thread. Only transfer an invalidation counter
+    // across threads, keeping package enumeration on the channel queue.
+    private val revision = AtomicLong()
+    private var watcher: LauncherApps? = null
+    private var loadedRevision = -1L
+    private var loadedAt = 0L
+    private var loadedLocale = ""
+    private var snapshot = emptyList<Map<String, Any>>()
+    private val changes = object : LauncherApps.Callback() {
+        private fun invalidate() { revision.incrementAndGet() }
+        override fun onPackageAdded(name: String, user: UserHandle) = invalidate()
+        override fun onPackageRemoved(name: String, user: UserHandle) = invalidate()
+        override fun onPackageChanged(name: String, user: UserHandle) = invalidate()
+        override fun onPackagesAvailable(names: Array<out String>, user: UserHandle, replacing: Boolean) = invalidate()
+        override fun onPackagesUnavailable(names: Array<out String>, user: UserHandle, replacing: Boolean) = invalidate()
+    }
+
+    override fun onDestroy() {
+        runCatching { watcher?.unregisterCallback(changes) }
+        super.onDestroy()
+    }
+
     private var services: TvServices? = null
 
     override fun onNewIntent(intent: Intent) {
@@ -25,6 +52,9 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        watcher = runCatching {
+            getSystemService(LauncherApps::class.java)?.also { it.registerCallback(changes) }
+        }.getOrNull()
         val messenger = flutterEngine.dartExecutor.binaryMessenger
         services = TvServices(this, messenger)
         MethodChannel(
@@ -42,12 +72,14 @@ class MainActivity : FlutterActivity() {
                     runCatching { icon(component) }.getOrNull()
                 })
                 "launch" -> if (intent == null) {
+                    revision.incrementAndGet()
                     result.error("unavailable", "Unknown activity", null)
                 } else runOnUiThread {
                     try {
                         startActivity(Intent(intent))
                         result.success(null)
                     } catch (e: RuntimeException) {
+                        revision.incrementAndGet()
                         result.error("launch_failed", e.message, null)
                     }
                 }
@@ -57,6 +89,15 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun listApps(): List<Map<String, Any>> {
+        val start = SystemClock.elapsedRealtimeNanos()
+        val current = revision.get()
+        val locale = resources.configuration.locales.toLanguageTags()
+        // A one-minute ceiling bounds stale results on incomplete OEM callbacks.
+        if (watcher != null && loadedRevision == current && loadedLocale == locale &&
+            start - loadedAt < 60_000_000_000L && snapshot.isNotEmpty()) {
+            Log.d("FlutterTvCatalog", "reuse us=" + (SystemClock.elapsedRealtimeNanos() - start) / 1000)
+            return snapshot
+        }
         val intents = linkedMapOf<String, Intent>()
         val apps = mutableListOf<Map<String, Any>>()
         for (category in listOf(Intent.CATEGORY_LEANBACK_LAUNCHER, Intent.CATEGORY_LAUNCHER)) {
@@ -74,6 +115,11 @@ class MainActivity : FlutterActivity() {
                 apps.add(mapOf("id" to id, "label" to label, "tv" to (category == Intent.CATEGORY_LEANBACK_LAUNCHER)))
             }
         }
+        loadedAt = start
+        loadedRevision = current
+        loadedLocale = locale
+        snapshot = apps
+        Log.d("FlutterTvCatalog", "scan us=" + (SystemClock.elapsedRealtimeNanos() - start) / 1000)
         entries = intents
         return apps
     }
