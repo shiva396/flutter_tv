@@ -1,0 +1,297 @@
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_tv/apps.dart';
+import 'package:flutter_tv/main.dart';
+import 'package:flutter_tv/navigation/tv_grid.dart';
+import 'package:flutter_tv/scene.dart';
+
+class FakeApps implements AppCatalog {
+  List<AppEntry> entries = [];
+  final launched = <String>[];
+  final requested = <String>[];
+  bool failList = false;
+  bool failLaunch = false;
+
+  @override
+  Future<List<AppEntry>> list() async {
+    if (failList) throw StateError('unavailable');
+    return entries;
+  }
+
+  @override
+  Future<Uint8List?> icon(String id) async {
+    requested.add(id);
+    return null;
+  }
+
+  @override
+  Future<void> launch(String id) async {
+    if (failLaunch) throw StateError('unavailable');
+    launched.add(id);
+  }
+}
+
+void main() {
+  setUp(() {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('dev.shiva.flutter_tv/services'),
+          (call) async => call.method == 'isHome' ? false : null,
+        );
+  });
+
+  const right = LogicalKeyboardKey.arrowRight;
+  const down = LogicalKeyboardKey.arrowDown;
+  const left = LogicalKeyboardKey.arrowLeft;
+  const up = LogicalKeyboardKey.arrowUp;
+
+  Future<void> press(WidgetTester tester, LogicalKeyboardKey key) async {
+    await tester.sendKeyEvent(key);
+    await tester.pumpAndSettle();
+  }
+
+  void focused<T extends Object>(WidgetTester tester, T id) {
+    final tile = tester.widget<Focus>(find.byKey(ValueKey(id)));
+    expect(tile.focusNode!.hasPrimaryFocus, isTrue, reason: 'Expected $id');
+  }
+
+  testWidgets('large cards remember entry column and Back closes the library', (
+    tester,
+  ) async {
+    final apps = FakeApps()
+      ..entries = [for (var i = 0; i < 6; i++) AppEntry('id$i', 'App $i')];
+    await tester.pumpWidget(FlutterTV(apps: apps));
+    await tester.pumpAndSettle();
+    focused(tester, 'local:library');
+    await press(tester, down);
+    focused(tester, 'id2');
+    await press(tester, right);
+    focused(tester, 'id3');
+    await press(tester, up);
+    focused(tester, 'local:library');
+    await press(tester, down);
+    focused(tester, 'id3');
+    await press(tester, right);
+    focused(tester, 'local:gallery');
+    await press(tester, right);
+    focused(tester, 'id4');
+    await press(tester, up);
+    focused(tester, 'id1');
+    await press(tester, up);
+    focused(tester, 'local:controls');
+    await press(tester, down);
+    focused(tester, 'id1');
+    await press(tester, LogicalKeyboardKey.select);
+    expect(apps.launched, ['id1']);
+    await press(tester, left);
+    await press(tester, left);
+    focused(tester, 'local:library');
+    await press(tester, LogicalKeyboardKey.select);
+    focused(tester, 'local:controls');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    focused(tester, 'local:library');
+  });
+
+  testWidgets('720p edges, selection and Android Back restore focus', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1280, 720));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(FlutterTV(apps: FakeApps()));
+    await tester.pumpAndSettle();
+    await press(tester, right);
+    await press(tester, down);
+    await press(tester, LogicalKeyboardKey.select);
+    await tester.pumpAndSettle();
+    focused(tester, Scene.alpine);
+    for (final key in [left, up, LogicalKeyboardKey.audioVolumeUp]) {
+      await press(tester, key);
+      focused(tester, Scene.alpine);
+    }
+    for (final key in [right, right, right, right]) {
+      await press(tester, key);
+    }
+    focused(tester, Scene.night);
+    for (final key in [down, down, left, up]) {
+      await press(tester, key);
+    }
+    focused(tester, Scene.dunes);
+    for (final key in [LogicalKeyboardKey.select, LogicalKeyboardKey.enter]) {
+      await press(tester, key);
+      expect(find.text('Back to return'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      focused(tester, Scene.dunes);
+    }
+  });
+
+  testWidgets(
+    'windowed home loads visible icons and launches a stable activity',
+    (tester) async {
+      final apps = FakeApps()
+        ..entries = [
+          for (int i = 0; i < 19; i++)
+            AppEntry('id$i', 'App ${i.toString().padLeft(2, '0')}'),
+          const AppEntry('tv', 'Zed', tv: true),
+        ];
+      await tester.pumpWidget(FlutterTV(apps: apps));
+      await tester.pumpAndSettle();
+      focused(tester, 'local:library');
+      expect(apps.requested.length, 5);
+      await press(tester, LogicalKeyboardKey.enter);
+      focused(tester, 'local:controls');
+      expect(apps.requested.length, 9);
+      await press(tester, down);
+      await press(tester, down);
+      focused(tester, 'id8');
+      expect(apps.requested.length, 14);
+      await press(tester, down);
+      await press(tester, right);
+      focused(tester, 'id14');
+      await press(tester, LogicalKeyboardKey.enter);
+      expect(apps.launched, ['id14']);
+      apps.entries.removeAt(0);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      focused(tester, 'id14');
+      for (final key in [up, up, up]) {
+        await press(tester, key);
+      }
+      focused(tester, 'local:controls');
+      expect(apps.requested.length, 20);
+      expect(apps.requested.toSet().length, 20);
+    },
+  );
+
+  testWidgets('OK retries failed listing and a failed launch keeps focus', (
+    tester,
+  ) async {
+    final apps = FakeApps()
+      ..failList = true
+      ..entries = [const AppEntry('s', 'Settings')];
+    await tester.pumpWidget(FlutterTV(apps: apps));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('retry'), findsOneWidget);
+    apps.failList = false;
+    await press(tester, LogicalKeyboardKey.select);
+    await press(tester, right);
+    await press(tester, down);
+    apps.failLaunch = true;
+    await press(tester, LogicalKeyboardKey.select);
+    expect(find.text('Could not open Settings'), findsOneWidget);
+    focused(tester, 's');
+    await tester.pump(const Duration(seconds: 5));
+    expect(find.text('Could not open Settings'), findsNothing);
+  });
+
+  testWidgets('TV panel exposes supported settings and Home returns to apps', (
+    tester,
+  ) async {
+    const channel = MethodChannel('dev.shiva.flutter_tv/services');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    String? opened;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      switch (call.method) {
+        case 'isHome':
+          return true;
+        case 'status':
+          return {
+            'actions': ['network', 'sound'],
+            'network': 'Ethernet',
+            'volume': 7,
+            'maxVolume': 15,
+            'hdmi': 0,
+            'liveTv': false,
+            'isHome': true,
+          };
+        case 'open':
+          opened = call.arguments as String;
+          return null;
+      }
+      throw MissingPluginException();
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    await tester.pumpWidget(FlutterTV(apps: FakeApps()));
+    await tester.pumpAndSettle();
+    expect(find.text('Exit'), findsNothing);
+    await press(tester, right);
+    await press(tester, LogicalKeyboardKey.select);
+    expect(find.text('Ethernet'), findsOneWidget);
+    expect(find.text('7 / 15'), findsOneWidget);
+    expect(find.text('None reported'), findsOneWidget);
+    expect(find.text('About'), findsNothing);
+    focused(tester, 'network');
+    await press(tester, right);
+    await press(tester, LogicalKeyboardKey.select);
+    expect(opened, 'sound');
+    await messenger.handlePlatformMessage(
+      channel.name,
+      channel.codec.encodeMethodCall(const MethodCall('home')),
+      (_) {},
+    );
+    await tester.pumpAndSettle();
+    focused(tester, 'local:controls');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    focused(tester, 'local:controls');
+  });
+
+  final activations = <String>[];
+  Widget grid(List<String> items) => WidgetsApp(
+    color: const Color(0xff000000),
+    builder: (_, _) => TvGrid<String>(
+      columns: 3,
+      items: items,
+      tileBuilder: (_, id, focused) => Text(focused ? 'selected $id' : id),
+      onActivate: activations.add,
+    ),
+  );
+
+  testWidgets(
+    'stable IDs survive reorder and removal, incomplete row stops movement',
+    (tester) async {
+      await tester.pumpWidget(grid(['a', 'b', 'c', 'd']));
+      await tester.pumpAndSettle();
+      await press(tester, right);
+      await press(tester, down);
+      focused(tester, 'b');
+      await tester.pumpWidget(grid(['a', 'c', 'd', 'b']));
+      await tester.pumpAndSettle();
+      focused(tester, 'b');
+      await tester.pumpWidget(grid(['d', 'a']));
+      await tester.pumpAndSettle();
+      focused(tester, 'd');
+      await tester.pumpWidget(grid([]));
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(grid(['z']));
+      await tester.pumpAndSettle();
+      focused(tester, 'z');
+    },
+  );
+
+  testWidgets('held direction throttles repeats and held OK activates once', (
+    tester,
+  ) async {
+    await tester.pumpWidget(grid(['a', 'b', 'c']));
+    await tester.pumpAndSettle();
+    await tester.sendKeyDownEvent(right);
+    await tester.pump();
+    await tester.sendKeyRepeatEvent(right);
+    await tester.pump();
+    focused(tester, 'b');
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.sendKeyRepeatEvent(right);
+    await tester.sendKeyUpEvent(right);
+    await tester.pumpAndSettle();
+    focused(tester, 'c');
+    const ok = LogicalKeyboardKey.select;
+    await tester.sendKeyDownEvent(ok);
+    await tester.sendKeyRepeatEvent(ok);
+    await tester.sendKeyUpEvent(ok);
+    await tester.pumpAndSettle();
+    expect(activations, ['c']);
+  });
+}

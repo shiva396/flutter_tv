@@ -1,0 +1,448 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+
+import 'apps.dart';
+import 'dashboard.dart';
+import 'gallery.dart';
+import 'navigation/tv_grid.dart';
+import 'scene.dart';
+import 'theme.dart';
+import 'tv_controls.dart';
+
+void main() => runApp(const FlutterTV());
+
+class FlutterTV extends StatelessWidget {
+  const FlutterTV({super.key, this.apps = const AndroidApps()});
+  final AppCatalog apps;
+
+  @override
+  Widget build(BuildContext context) => WidgetsApp(
+    color: background,
+    debugShowCheckedModeBanner: false,
+    pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
+      settings: settings,
+      transitionDuration: Duration.zero,
+      reverseTransitionDuration: Duration.zero,
+      pageBuilder: (context, _, _) => builder(context),
+    ),
+    routes: {
+      '/gallery': (_) => const Gallery(),
+      '/controls': (_) => const TvControls(),
+    },
+    home: _Home(apps),
+  );
+}
+
+class _Home extends StatefulWidget {
+  const _Home(this.apps);
+  final AppCatalog apps;
+
+  @override
+  State<_Home> createState() => _HomeState();
+}
+
+class _HomeState extends State<_Home> {
+  static const _controls = AppEntry(controlsId, 'TV controls');
+  bool _isHome = false;
+  bool _library = false;
+  static const _gallery = AppEntry(galleryId, 'Landscapes');
+  final _icons = <String, Future<MemoryImage?>>{};
+  final _selection = ValueNotifier<String?>(null);
+  late final AppLifecycleListener _lifecycle;
+  Map<String, AppEntry> _entries = {};
+  bool _loading = true;
+  bool _launching = false;
+  String? _message;
+  Timer? _dismiss;
+
+  @override
+  void initState() {
+    super.initState();
+    TvServices.onHome(() {
+      if (!mounted) return;
+      Navigator.of(context).popUntil((route) => route.isFirst);
+      _showDashboard();
+    });
+    _lifecycle = AppLifecycleListener(onResume: _refresh);
+    _refresh();
+  }
+
+  @override
+  void dispose() {
+    TvServices.onHome(null);
+    _lifecycle.dispose();
+    _dismiss?.cancel();
+    _selection.dispose();
+    super.dispose();
+  }
+
+  Future<void> _refresh() async {
+    final previous = _entries;
+    try {
+      final apps = [...await widget.apps.list()];
+      final isHome = await TvServices.isHome();
+      if (!mounted) return;
+      apps.sort((a, b) {
+        if (a.tv != b.tv) return a.tv ? -1 : 1;
+        final byName = a.label.toLowerCase().compareTo(b.label.toLowerCase());
+        return byName != 0 ? byName : a.id.compareTo(b.id);
+      });
+      final entries = {
+        _controls.id: _controls,
+        for (final app in apps) app.id: app,
+        _gallery.id: _gallery,
+      };
+      if (!entries.containsKey(_selection.value)) {
+        _selection.value = entries.keys.first;
+      }
+      setState(() {
+        _loading = false;
+        _entries = entries;
+        _isHome = isHome;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _loading = false);
+      if (previous.isNotEmpty) _notify('Could not refresh apps');
+    }
+  }
+
+  void _notify(String text) {
+    _dismiss?.cancel();
+    setState(() => _message = text);
+    _dismiss = Timer(
+      const Duration(seconds: 4),
+      () => setState(() => _message = null),
+    );
+  }
+
+  void _showDashboard() {
+    if (_library) setState(() => _library = false);
+  }
+
+  Future<void> _open(String id) async {
+    if (id == libraryId) {
+      _selection.value = _entries.keys.first;
+      setState(() => _library = true);
+      return;
+    }
+    if (_launching) return;
+    _launching = true;
+    try {
+      if (id == _controls.id) {
+        await Navigator.pushNamed(context, '/controls');
+      } else if (id == _gallery.id) {
+        await Navigator.pushNamed(context, '/gallery');
+      } else {
+        await widget.apps.launch(id);
+      }
+    } catch (_) {
+      if (!mounted) return;
+      _notify('Could not open ${_entries[id]?.label ?? "app"}');
+      await _refresh();
+    } finally {
+      _launching = false;
+    }
+  }
+
+  Future<MemoryImage?> _loadIcon(String id) async {
+    try {
+      final bytes = await widget.apps.icon(id);
+      return bytes == null ? null : MemoryImage(bytes);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<MemoryImage?> _icon(String id) {
+    final image = _icons.remove(id) ?? _loadIcon(id);
+    _icons[id] = image;
+    if (_icons.length > 20) {
+      _icons.remove(_icons.keys.first)!.then((old) {
+        old?.evict();
+      });
+    }
+    return image;
+  }
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+    canPop: !_isHome && !_library,
+    onPopInvokedWithResult: (popped, _) {
+      if (!popped) _showDashboard();
+    },
+    child: _screen(),
+  );
+
+  Widget _screen() {
+    if (_entries.isEmpty) {
+      return ColoredBox(
+        color: background,
+        child: Center(
+          child: _loading
+              ? const Text('Loading apps…')
+              : Focus(
+                  autofocus: true,
+                  onKeyEvent: (_, event) {
+                    if (event is KeyDownEvent &&
+                        (event.logicalKey == LogicalKeyboardKey.select ||
+                            event.logicalKey == LogicalKeyboardKey.enter)) {
+                      setState(() => _loading = true);
+                      _refresh();
+                      return KeyEventResult.handled;
+                    }
+                    return KeyEventResult.ignored;
+                  },
+                  child: const Text(
+                    'Could not load apps. Press OK to retry.',
+                    style: TextStyle(fontSize: 26),
+                  ),
+                ),
+        ),
+      );
+    }
+    return ColoredBox(
+      color: paper,
+      child: FittedBox(
+        child: SizedBox(
+          width: 1280,
+          height: 720,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(60, 30, 60, 46),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    const Text(
+                      'Flutter TV',
+                      style: TextStyle(
+                        color: ink,
+                        fontSize: 30,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -1,
+                      ),
+                    ),
+                    if (_library)
+                      const Text(
+                        '   /   All apps',
+                        style: TextStyle(
+                          color: Color(0xff52627a),
+                          fontSize: 24,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    const Spacer(),
+                    if (_message != null)
+                      Flexible(
+                        child: Text(
+                          _message!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Color(0xff9e3019),
+                            fontSize: 21,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    const SizedBox(width: 22),
+                    const _Clock(),
+                  ],
+                ),
+                const SizedBox(height: 27),
+                Expanded(
+                  child: _library
+                      ? _appList()
+                      : Dashboard(
+                          entries: _entries,
+                          onOpen: _open,
+                          icon: _icon,
+                        ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _appList() {
+    final ids = _entries.keys.toList();
+    return Column(
+      children: [
+        Expanded(
+          child: TvGrid<String>(
+            key: const ValueKey('library'),
+            items: ids,
+            columns: 5,
+            visibleRows: 2,
+            aspectRatio: .93,
+            spacing: 18,
+            onFocused: (id) => _selection.value = id,
+            onActivate: _open,
+            tileBuilder: (_, id, focused) => _AppTile(
+              app: _entries[id]!,
+              focused: focused,
+              icon: id.startsWith('local:') ? null : _icon(id),
+            ),
+          ),
+        ),
+        Row(
+          children: [
+            const Text(
+              'Back to home',
+              style: TextStyle(
+                color: ink,
+                fontSize: 21,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(width: 32),
+            Expanded(
+              child: ValueListenableBuilder(
+                valueListenable: _selection,
+                builder: (_, id, _) => Text(
+                  '${_entries[id]?.label}     ${ids.indexOf(id!) + 1} / ${ids.length}',
+                  textAlign: TextAlign.right,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 22, color: ink),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _AppTile extends StatelessWidget {
+  const _AppTile({
+    required this.app,
+    required this.focused,
+    required this.icon,
+  });
+  final AppEntry app;
+  final bool focused;
+  final Future<MemoryImage?>? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final fallback = Text(
+      app.label.characters.first.toUpperCase(),
+      style: const TextStyle(fontSize: 42, color: mint),
+    );
+    return Container(
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: focused ? ink : const Color(0xffffffff),
+        border: Border.all(
+          color: focused ? ink : const Color(0xffd7deea),
+          width: focused ? 5 : 1,
+        ),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox.square(
+            dimension: 86,
+            child: app.id == _HomeState._controls.id
+                ? const CustomPaint(painter: _ControlsIcon())
+                : icon == null
+                ? const ClipRRect(
+                    borderRadius: BorderRadius.all(Radius.circular(16)),
+                    child: CustomPaint(painter: Landscape(Scene.alpine)),
+                  )
+                : FutureBuilder(
+                    future: icon,
+                    builder: (_, snapshot) => Center(
+                      child: snapshot.data == null
+                          ? fallback
+                          : Image(
+                              image: snapshot.data!,
+                              width: 86,
+                              height: 86,
+                              errorBuilder: (_, _, _) => fallback,
+                            ),
+                    ),
+                  ),
+          ),
+          const SizedBox(height: 14),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Text(
+              app.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: focused ? paper : ink,
+                fontSize: 21,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Clock extends StatefulWidget {
+  const _Clock();
+  @override
+  State<_Clock> createState() => _ClockState();
+}
+
+class _ClockState extends State<_Clock> {
+  late final Timer _timer;
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(
+      const Duration(seconds: 15),
+      (_) => setState(() {}),
+    );
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    return Text(
+      '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}',
+      style: const TextStyle(
+        color: ink,
+        fontSize: 26,
+        fontWeight: FontWeight.w700,
+      ),
+    );
+  }
+}
+
+class _ControlsIcon extends CustomPainter {
+  const _ControlsIcon();
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = const Color(0xff0085c5)
+      ..strokeWidth = 5
+      ..strokeCap = StrokeCap.round;
+    for (final y in [20.0, 43.0, 66.0]) {
+      canvas.drawLine(Offset(10, y), Offset(size.width - 10, y), paint);
+      canvas.drawCircle(Offset(y == 43 ? 57 : 29, y), 9, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ControlsIcon oldDelegate) => false;
+}

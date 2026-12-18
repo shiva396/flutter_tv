@@ -2,9 +2,15 @@
 
 A remote-first Flutter shell for Android televisions. Android retains control of drivers, system services and installed apps.
 
+## Home screen
+
+Start on **All apps** and press OK to browse the full library. Press Right for **TV controls** or Down for the bottom row. A dark outline marks the selected card. Back returns from the library to the dashboard. Home returns to the dashboard when Android has selected Flutter TV as its Home app.
+
+The dashboard prioritizes Prime Video, YouTube, Play Store, VLC and Netflix when installed. Other launchable activities fill vacant shortcuts. Landscapes opens the local gallery. Shortcut choices are fixed for this build.
+
 ## M4 · Android Home and TV controls
 
-Flutter TV can handle Android Home. The first tile opens TV controls with connection, media volume, current Home app and input availability. The panel refreshes on resume or when you choose Refresh. Network, Sound, Settings and About open native Android screens when available. See [device checks and limitations](docs/m4.md).
+Flutter TV can handle Android Home. The blue card opens TV controls with connection, media volume, current Home app and input availability. The panel refreshes on resume or when you choose Refresh. Network, Sound, Settings and About open native Android screens when available. See [device checks and limitations](docs/m4.md).
 
 ### Restore the original launcher
 
