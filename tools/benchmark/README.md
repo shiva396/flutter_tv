@@ -40,3 +40,16 @@ python3 -B tools/benchmark/report.py --csv <docs/benchmarks/hi352l.csv
 ```
 
 The summary groups trials by target and pools nonempty key timings. The CSV rounds raw samples to three decimal places. Divide PSS by 1024 for MiB. An empty idle frame count indicates truncated history. A zero counts no observed frames in the preceding four seconds on that layer.
+
+## Check the shortcut cache
+
+With a Kotlin compiler and a JDK, run the standalone checks for package changes, locale changes, removal, cache reuse and unavailable storage.
+
+```sh
+mkdir -p discovery-local
+kotlinc android/app/src/main/kotlin/dev/shiva/flutter_tv/ShortcutCache.kt \
+  tools/benchmark/ShortcutCacheTest.kt -include-runtime -d discovery-local/cache-check.jar
+java -jar discovery-local/cache-check.jar
+```
+
+See the [on-device cache experiments](../../docs/benchmarks/hi352l-cache.md) for the trial data.
