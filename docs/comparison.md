@@ -1,6 +1,6 @@
 # Where Flutter TV fits
 
-The strongest reason to try Flutter TV is the combination of a small, inspectable launcher, TV diagnostics reached directly from RAM, and an independently installable native media browser. The Flutter framework, customizable rows and media discovery all have precedents. This is a comparison of public implementations and feature descriptions. It cannot establish a world-first design or a speed ranking.
+The strongest reason to try Flutter TV is the combination of a small, inspectable launcher, TV diagnostics reached directly from RAM, and an independently installable native media browser. The Flutter framework, customizable rows and media discovery all have precedents. The table covers public features. The [same-TV benchmark](benchmarks/hi352l.md) compares startup, memory, CPU and D-pad frame timings for the three Android launcher alternatives.
 
 | Project | What already exists | What we learned |
 | --- | --- | --- |
@@ -35,4 +35,4 @@ Run [measure-home.sh](../tools/measure-home.sh) with an authorized ADB serial wh
 
 Median process memory was effectively unchanged, 36.54 versus 36.29 MiB. The maximum observation increased from 42.41 to 48.63 MiB. Changes in memory pressure, swap and GC timing were uncontrolled. This route measures dashboard navigation, not catalog refresh speed. Existing [field notes](performance.md) include an older Mercury Transit snapshot of 22,529 KiB. It was collected in another session and was lower than these samples.
 
-A credible head-to-head test needs the same TV, installed apps, output mode and input sequence, with repeated cold and warm launches in alternating order. Track time to first usable focus, per-process PSS, dropped frames, peak swap and cold-start failures. No competitor binary was installed or timed in this run.
+The [four-launcher experiment](benchmarks/hi352l.md) uses a separate test sequence. Keep these historical observations separate from its results.

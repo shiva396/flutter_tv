@@ -11,7 +11,7 @@
 
 [Release notes](https://github.com/shiva396/flutter_tv/releases/tag/v0.7.0) · [Verify downloads](https://github.com/shiva396/flutter_tv/releases/download/v0.7.0/SHA256SUMS) · [MIT license](LICENSE)
 
-[Install with USB](docs/install.md) · [Build from source](#build-and-install) · [Binge Watch](#binge-watch) · [Skins](#skins) · [Contribute](CONTRIBUTING.md) · [Roadmap](docs/roadmap.md)
+[Install with USB](docs/install.md) · [Build from source](#build-and-install) · [Binge Watch](#binge-watch) · [Skins](#skins) · [Benchmarks](docs/benchmarks/hi352l.md) · [Contribute](CONTRIBUTING.md) · [Roadmap](docs/roadmap.md)
 
 <img src="docs/art/remote.gif" width="896" alt="Using the D-pad to browse apps, open About this TV from RAM and switch the home screen from Canopy to Orbit">
 
