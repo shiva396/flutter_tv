@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="420" viewBox="0 0 1280 420" role="img" aria-labelledby="title desc">
+  <title id="title">Flutter TV</title>
+  <desc id="desc">A remote beside a dark television dashboard with a mint focus ring, casting shortcut and landscape tile.</desc>
+  <defs>
+    <linearGradient id="sky" x2="1" y2=".4">
+      <stop stop-color="#090f1c"/><stop offset="1" stop-color="#192e46"/>
+    </linearGradient>
+    <linearGradient id="ember" x2="1" y2="1">
+      <stop stop-color="#a12e26"/><stop offset="1" stop-color="#f56c36"/>
+    </linearGradient>
+    <linearGradient id="sea" x2="1" y2="1">
+      <stop stop-color="#087fa1"/><stop offset="1" stop-color="#164675"/>
+    </linearGradient>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.2" fill="#75c6d8" opacity=".22"/></pattern>
+    <rect id="app" width="13" height="13" rx="3"/>
+  </defs>
+  <rect width="1280" height="420" rx="28" fill="url(#sky)"/>
+  <path fill="url(#dots)" d="M490 0h760q30 0 30 30v360q0 30-30 30H490z"/>
+  <g font-family="Helvetica Neue,Arial,sans-serif" fill="#f7fbff">
+    <g transform="translate(70 85)" fill="#84ffe0">
+      <use href="#app"/><use href="#app" x="18"/><use href="#app" y="18"/><use href="#app" x="18" y="18"/>
+      <text x="50" y="23" font-weight="700" font-size="18" letter-spacing="3">ANDROID TV</text>
+    </g>
+    <text x="64" y="226" font-size="94" letter-spacing="-4" font-weight="800">Flutter TV</text>
+    <text x="70" y="284" font-size="29" fill="#c3d6eb">A home for your remote.</text>
+    <g transform="translate(635 44)">
+      <rect x="0" y="9" width="574" height="332" rx="26" fill="#070d16" opacity=".5"/>
+      <rect width="574" height="332" rx="26" fill="#090e19" stroke="#43556e" stroke-width="3"/>
+      <rect x="22" y="23" width="257" height="186" rx="19" fill="none" stroke="#85ffe0" stroke-width="5"/>
+      <rect x="29" y="30" width="243" height="172" rx="13" fill="url(#ember)"/>
+      <g transform="translate(50 53)"><use href="#app"/><use href="#app" x="18"/><use href="#app" y="18"/><use href="#app" x="18" y="18"/></g>
+      <text x="48" y="174" font-size="38" font-weight="700">All apps</text>
+      <rect x="294" y="26" width="255" height="82" rx="13" fill="url(#sea)"/>
+      <path d="M316 63V49h40v32h-15m-25-11a12 12 0 0 1 12 12m-12-20a20 20 0 0 1 20 20" fill="none" stroke="white" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="317" cy="81" r="3"/>
+      <text x="375" y="75" font-size="24" font-weight="700">Cast screen</text>
+      <rect x="294" y="120" width="121" height="86" rx="13" fill="#20304e"/>
+      <rect x="428" y="120" width="121" height="86" rx="13" fill="#53222b"/>
+      <circle cx="355" cy="163" r="21" fill="none" stroke="#a4c3ef" stroke-width="3"/>
+      <path d="M355 149v15l10 6" fill="none" stroke="#a4c3ef" stroke-width="3" stroke-linecap="round"/>
+      <path d="M478 143l30 20-30 20z"/>
+      <rect x="26" y="221" width="121" height="86" rx="13" fill="#253650"/>
+      <rect x="160" y="221" width="120" height="86" rx="13" fill="#11685f"/>
+      <path d="M66 253h42m-42 22h42" stroke="white" stroke-width="3"/>
+      <circle cx="78" cy="253" r="6"/><circle cx="98" cy="275" r="6"/>
+      <path d="M211 274v-25l24-6v26" stroke="white" stroke-width="4" fill="none"/>
+      <ellipse cx="204" cy="275" rx="9" ry="7"/><ellipse cx="228" cy="269" rx="9" ry="7"/>
+      <rect x="294" y="221" width="255" height="86" rx="13" fill="#806ba8"/>
+      <circle cx="477" cy="251" r="17" fill="#ffd39b"/>
+      <path d="M294 280l58-44 80 55 67-28 50 22v9q0 13-13 13H307q-13 0-13-13z" fill="#463f74"/>
+      <path d="M294 292l48-22 38 12 45-28 70 38 54-13v15q0 13-13 13H307q-13 0-13-13z" fill="#282e55"/>
+    </g>
+    <g transform="translate(576 197) rotate(-16)">
+      <rect width="70" height="196" rx="35" fill="#101827" stroke="#587087" stroke-width="3"/>
+      <circle cx="35" cy="42" r="24" fill="#283a51"/><circle cx="35" cy="42" r="11" fill="#85ffe0"/>
+      <path d="M16 91l7-7v14zm27-2 8-7 8 7v9H43z" fill="#d7e4f5"/>
+      <rect x="14" y="118" width="15" height="42" rx="7" fill="#354760"/>
+      <rect x="41" y="118" width="15" height="42" rx="7" fill="#354760"/>
+    </g>
+  </g>
+</svg>
