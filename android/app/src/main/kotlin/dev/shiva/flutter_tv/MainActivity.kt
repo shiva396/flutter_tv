@@ -3,6 +3,8 @@ package dev.shiva.flutter_tv
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.LauncherApps
+import android.hardware.display.DisplayManager
+import android.view.KeyEvent
 import android.os.SystemClock
 import android.os.UserHandle
 import android.util.Log
@@ -41,6 +43,27 @@ class MainActivity : FlutterActivity() {
     override fun onDestroy() {
         runCatching { watcher?.unregisterCallback(changes) }
         super.onDestroy()
+    }
+
+    private var clock: KeyFrameClock? = null
+
+    override fun onResume() {
+        super.onResume()
+        // A per-launch opt-out lets the benchmark compare the same APK.
+        if (!intent.getBooleanExtra("dev.shiva.flutter_tv.standardVsync", false)) {
+            clock = KeyFrameClock.start(getSystemService(DisplayManager::class.java))
+        }
+    }
+
+    override fun onPause() {
+        clock?.stop()
+        clock = null
+        super.onPause()
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        clock?.onKey(event)
+        return super.dispatchKeyEvent(event)
     }
 
     private var services: TvServices? = null

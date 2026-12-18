@@ -81,3 +81,29 @@ adb shell sh -s <tools/benchmark/active.sh >discovery-local/active.log
 python3 -B tools/benchmark/report.py --active <discovery-local/active.log >discovery-local/active.csv
 adb shell rm -f /data/local/tmp/flutter-tv-bench.jar
 ```
+
+## Compare D-pad scheduling within one build
+
+Use the hi352l Android 9 ARM32 build on a 60 Hz display. The special path is limited to this model. On other devices both arms use standard Flutter timing. A single-task launcher keeps its original intent, so the runner always starts a fresh process for each trial. It passes `--ez dev.shiva.flutter_tv.standardVsync true` for the standard arm. This comparison uses the normal release APK, without the trace patch.
+
+```sh
+mkdir -p discovery-local
+sh tools/benchmark/prepare.sh
+adb shell 'INTERVAL_MS=507 SETTLE=1 IDLE_MS=500 sh -s -- standard ours ours standard ours standard standard ours' \
+  <tools/benchmark/run.sh >discovery-local/paired.log 2>&1 &&
+python3 -B tools/benchmark/report.py <discovery-local/paired.log >discovery-local/paired.csv
+adb shell sh -s -- dev.shiva.flutter_tv/.MainActivity <tools/benchmark/idle.sh >discovery-local/idle.log
+adb shell sh -s <tools/benchmark/active.sh >discovery-local/active.log
+python3 -B tools/benchmark/report.py --active <discovery-local/active.log >discovery-local/active.csv
+adb shell rm -f /data/local/tmp/flutter-tv-bench.jar
+```
+
+The default benchmark still waits four seconds before sampling and five seconds before sending keys. This shorter workload waits one second before sampling, starts the helper and then waits 500 ms. Both use eight presses. The short workload leaves the four-second idle frame column empty. Alternating the order within adjacent pairs reduces order bias. Keep first-launch results in the data. See the [timing report](../../docs/benchmarks/scheduling.md).
+
+The frame gate has a standalone Kotlin test. It checks idle admission, expiry, single consumption and suppression during ongoing frames.
+
+```sh
+kotlinc android/app/src/main/kotlin/dev/shiva/flutter_tv/KeyFrameGate.kt \
+  tools/benchmark/KeyFrameGateTest.kt -include-runtime -d discovery-local/gate-check.jar
+java -jar discovery-local/gate-check.jar
+```

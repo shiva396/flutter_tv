@@ -333,24 +333,8 @@ class _DashboardState extends State<Dashboard> {
           top: 376,
           right: 0,
           height: 3,
-          child: ValueListenableBuilder<String>(
-            valueListenable: _selected,
-            builder: (_, selected, _) => Row(
-              children: [
-                for (final e in cards)
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.only(right: 4),
-                      child: ColoredBox(
-                        color: e.id == selected
-                            ? TvSkin.of(context).accent
-                            : _line,
-                        child: const SizedBox.expand(),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
+          child: CustomPaint(
+            painter: _Progress(cards, _selected, TvSkin.of(context).accent),
           ),
         ),
         const Positioned(left: 90, top: 408, child: _Heading('My favorites')),
@@ -406,6 +390,32 @@ class _Heading extends StatelessWidget {
       ),
     ],
   );
+}
+
+class _Progress extends CustomPainter {
+  _Progress(this.entries, this.selected, this.accent)
+    : super(repaint: selected);
+  final List<AppEntry> entries;
+  final ValueNotifier<String> selected;
+  final Color accent;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final width = size.width / entries.length;
+    final paint = Paint();
+    for (final (i, e) in entries.indexed) {
+      paint.color = e.id == selected.value ? accent : _line;
+      canvas.drawRect(
+        Rect.fromLTWH(i * width, 0, width - 4, size.height),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Progress old) =>
+      old.entries != entries ||
+      old.accent != accent ||
+      old.selected != selected;
 }
 
 class _Shortcut extends StatelessWidget {

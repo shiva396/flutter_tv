@@ -33,6 +33,14 @@ class TestReader(unittest.TestCase):
         self.assertIsNone(trial[2])
         self.assertEqual(trial[10:18], [None] * 8)
 
+    def test_short_idle_and_three_column_surface_history(self):
+        lines = [line + ' 0' if line.startswith('FRAME') else
+                 line.replace(' 5000000000 500 ', ' 500000000 500 ')
+                 for line in fixture()]
+        trial, = read_trials(lines)
+        self.assertIsNone(trial[9])
+        self.assertEqual(trial[10:18], [50] * 8)
+
     def test_partial_ring(self):
         lines = [s for s in fixture() if not s.startswith('FRAME')]
         lines[-1:-1] = [f'FRAME {t} {t+1000}' for t in range(5250000000, 8425000000, 25000000)]

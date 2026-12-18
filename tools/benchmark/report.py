@@ -38,7 +38,7 @@ def read_active(lines):
         elif parts[0] == 'KEY' and active:
             events.append(int(parts[1]))
         elif parts[0] == 'FRAME' and active:
-            desired, shown = map(int, parts[1:])
+            desired, shown = map(int, parts[1:3])
             if 0 < desired <= shown < 2**63 - 1:
                 frames.append((desired, shown))
         elif parts[0] == 'TOTAL:' and active:
@@ -79,7 +79,7 @@ def read_trials(lines):
         elif key == 'KEY':
             events.append(int(parts[1]))
         elif key == 'FRAME':
-            desired, shown = map(int, parts[1:])
+            desired, shown = map(int, parts[1:3])
             if 0 < desired <= shown < 2**63 - 1:
                 frames.append((desired, shown))
         elif key == 'WARM':
@@ -89,7 +89,8 @@ def read_trials(lines):
                 raise ValueError('Missing trial measurements')
             latency, truncated = match_frames(events, frames)
             yield [trial, activity_ms or times[0], times[1] if warm else None, *memory, *swap, *cpu,
-                   None if truncated else sum(events[0]-4000000000 <= t < events[0] for t, _ in frames),
+                   None if truncated or elapsed < 4_000_000_000 else
+                   sum(events[0]-4000000000 <= t < events[0] for t, _ in frames),
                    *latency, times[0]]
             trial = None
         elif key == 'ABORT':

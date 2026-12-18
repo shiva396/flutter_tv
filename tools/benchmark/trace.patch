@@ -1,19 +1,10 @@
 diff --git a/android/app/src/main/kotlin/dev/shiva/flutter_tv/MainActivity.kt b/android/app/src/main/kotlin/dev/shiva/flutter_tv/MainActivity.kt
-index 2fec2d0..8695c7e 100644
 --- a/android/app/src/main/kotlin/dev/shiva/flutter_tv/MainActivity.kt
 +++ b/android/app/src/main/kotlin/dev/shiva/flutter_tv/MainActivity.kt
-@@ -17,6 +17,42 @@ import java.io.ByteArrayOutputStream
+@@ -19,6 +19,34 @@
  import java.io.File
 
  class MainActivity : FlutterActivity() {
-+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
-+        val start = System.nanoTime()
-+        val result = super.dispatchKeyEvent(event)
-+        if (event.action == 0 && event.keyCode in 21..22)
-+            Log.i("TvPipe", "INPUT $start ${System.nanoTime()}")
-+        return result
-+    }
-+
 +    override fun onCreate(savedInstanceState: android.os.Bundle?) {
 +        super.onCreate(savedInstanceState)
 +        window.decorView.postDelayed({
@@ -45,6 +36,20 @@ index 2fec2d0..8695c7e 100644
      // Accessed only on the channel's serial background queue.
      private val shortcuts by lazy { ShortcutCache(File(cacheDir, "shortcuts-v1")) }
      private var entries = emptyMap<String, Intent>()
+@@ -62,8 +90,12 @@
+     }
+
+     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
++        val start = System.nanoTime()
+         clock?.onKey(event)
+-        return super.dispatchKeyEvent(event)
++        val result = super.dispatchKeyEvent(event)
++        if (event.action == 0 && event.keyCode in 21..22)
++            Log.i("TvPipe", "INPUT $start ${System.nanoTime()}")
++        return result
+     }
+
+     private var services: TvServices? = null
 diff --git a/lib/dashboard.dart b/lib/dashboard.dart
 index 8100026..d2bf0b9 100644
 --- a/lib/dashboard.dart
