@@ -53,3 +53,31 @@ java -jar discovery-local/cache-check.jar
 ```
 
 See the [on-device cache experiments](../../docs/benchmarks/hi352l-cache.md) for the trial data.
+
+## Follow a press through the display pipeline
+
+Use only a local test build. The optional patch logs timestamps for directional input, Flutter frame times and grouped memory counters for the launcher process. No key text, package list or mapped paths are logged by the patch. Apply it in a clean checkout. The release build has none of these probes.
+
+```sh
+mkdir -p discovery-local
+git apply --check tools/benchmark/trace.patch
+git apply tools/benchmark/trace.patch
+flutter build apk --release --no-pub --target-platform android-arm --split-debug-info=discovery-local/symbols
+git apply -R tools/benchmark/trace.patch
+adb install -r build/app/outputs/flutter-apk/app-release.apk
+sh tools/benchmark/prepare.sh
+adb shell 'PIPELINE=1 sh -s -- ours' <tools/benchmark/run.sh >discovery-local/profile.log
+python3 -B tools/benchmark/pipeline.py <discovery-local/profile.log >discovery-local/stages.csv
+```
+
+Install the instrumented APK only after a successful build. Restore the uninstrumented build after the trace. The script samples the Flutter SurfaceView on Android 9 and uses a 4.2-second rest to reduce collisions with the periodic status update. One invocation collects one trial. Missing logs or ambiguous frames abort the analysis. Check foreground and layer names before retrying. Each stage uses the on-device monotonic clock. See [pipeline notes](../../docs/benchmarks/pipeline.md) for interpretation.
+
+## Test navigation after settling
+
+On the uninstrumented build run idle.sh for Flutter TV, leaving the first card focused. Then run the commands below. The 507 ms cadence samples different points in the 60 Hz refresh cycle. The three passes reuse the same process. Keep these results separate from cold-launch trials.
+
+```sh
+adb shell sh -s <tools/benchmark/active.sh >discovery-local/active.log
+python3 -B tools/benchmark/report.py --active <discovery-local/active.log >discovery-local/active.csv
+adb shell rm -f /data/local/tmp/flutter-tv-bench.jar
+```

@@ -20,6 +20,9 @@ public final class RemoteProbe {
     public static void main(String[] args) throws Exception {
         android.os.Looper.prepare();
         String pid = Integer.toString(Integer.parseInt(args[0]));
+        // The 507 ms cadence moves presses across the 60 Hz refresh cycle.
+        int interval = args.length == 3 ? Integer.parseInt(args[2]) : 500;
+        if (interval != 500 && interval != 507) throw new IllegalArgumentException();
         Instrumentation remote = new Instrumentation();
         long hz = Os.sysconf(OsConstants._SC_CLK_TCK);
         long[] starts = new long[8];
@@ -36,7 +39,7 @@ public final class RemoteProbe {
                 remote.sendKeySync(new KeyEvent(down, SystemClock.uptimeMillis(), action, code,
                     0, 0, -1, 0, 0, InputDevice.SOURCE_DPAD));
             }
-            SystemClock.sleep(Math.max(0, down + 500 - SystemClock.uptimeMillis()));
+            SystemClock.sleep(Math.max(0, down + interval - SystemClock.uptimeMillis()));
         }
         long after = ticks(pid);
         long end = System.nanoTime();

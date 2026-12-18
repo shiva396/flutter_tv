@@ -6,6 +6,51 @@ import sys
 from collections import defaultdict
 
 
+def match_frames(events, frames):
+    frames.sort()
+    # On this firmware the SurfaceFlinger ring holds 127 samples.
+    # Exclude the partial interval where old entries were overwritten.
+    truncated = len(frames) >= 127
+    # Require a new desired presentation timestamp, not one queued before the press.
+    latency = []
+    for event in events:
+        if truncated and event < frames[0][0]:
+            latency.append(None)
+            continue
+        value = next(((shown-event)/1e6 for desired, shown in frames
+                      if event <= desired <= shown < event + 500000000), None)
+        latency.append(value)
+    return latency, truncated
+
+
+def read_active(lines):
+    active = False
+    for line in lines:
+        parts = line.split()
+        if not parts:
+            continue
+        if parts[0] == 'PASS':
+            if active:
+                raise ValueError('Incomplete active pass')
+            active = True
+            number = int(parts[1])
+            events, frames = [], []
+        elif parts[0] == 'KEY' and active:
+            events.append(int(parts[1]))
+        elif parts[0] == 'FRAME' and active:
+            desired, shown = map(int, parts[1:])
+            if 0 < desired <= shown < 2**63 - 1:
+                frames.append((desired, shown))
+        elif parts[0] == 'TOTAL:' and active:
+            if len(events) != 8:
+                raise ValueError('Expected eight presses')
+            latency, _ = match_frames(events, frames)
+            yield [number, int(parts[1]), int(parts[-1]), *latency]
+            active = False
+    if active:
+        raise ValueError('Incomplete active pass')
+
+
 def read_trials(lines):
     trial = None
     for line in lines:
@@ -42,19 +87,7 @@ def read_trials(lines):
         elif key == 'END':
             if len(times) != 2 or len(memory) != 2 or len(events) != 8 or cpu is None:
                 raise ValueError('Missing trial measurements')
-            frames.sort()
-            # On this firmware the SurfaceFlinger ring holds 127 samples.
-            # Exclude the partial interval where old entries were overwritten.
-            truncated = len(frames) >= 127
-            # Require a new desired presentation timestamp, not one queued before the press.
-            latency = []
-            for event in events:
-                if truncated and event < frames[0][0]:
-                    latency.append(None)
-                    continue
-                value = next(((shown-event)/1e6 for desired, shown in frames
-                              if event <= desired <= shown < event + 500000000), None)
-                latency.append(value)
+            latency, truncated = match_frames(events, frames)
             yield [trial, activity_ms or times[0], times[1] if warm else None, *memory, *swap, *cpu,
                    None if truncated else sum(events[0]-4000000000 <= t < events[0] for t, _ in frames),
                    *latency, times[0]]
@@ -97,6 +130,14 @@ def read_csv(lines):
 if __name__ == '__main__':
     if sys.argv[1:] == ['--csv']:
         summarize(read_csv(sys.stdin))
+    elif sys.argv[1:] == ['--active']:
+        passes = list(read_active(sys.stdin))
+        if [row[0] for row in passes] != [1, 2, 3]:
+            raise ValueError('Expected three passes')
+        output = csv.writer(sys.stdout, lineterminator='\n')
+        output.writerow(['pass', 'after_kib', 'after_swap_kib', *COLUMNS[10:18]])
+        for row in passes:
+            output.writerow([round(x, 3) if x is not None else None for x in row])
     elif len(sys.argv) == 1:
         data = list(read_trials(sys.stdin))
         if not data:
@@ -107,4 +148,4 @@ if __name__ == '__main__':
         for record in data:
             output.writerow([round(x, 3) if isinstance(x, float) else x for x in record])
     else:
-        sys.exit('usage: report.py [--csv] < input')
+        sys.exit('usage: report.py [--csv|--active] < input')

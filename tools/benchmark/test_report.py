@@ -1,5 +1,5 @@
 import unittest
-from report import COLUMNS, read_csv, read_trials
+from report import COLUMNS, read_csv, read_trials, read_active
 
 
 def fixture():
@@ -46,6 +46,14 @@ class TestReader(unittest.TestCase):
         self.assertEqual(trial[:3], ['ours', 1100, None])
         with self.assertRaises(ValueError):
             list(read_csv([header, 'ours,1100']))
+
+    def test_active_pass(self):
+        lines = ['PASS 1'] + [s for s in fixture() if s.startswith(('FRAME', 'KEY'))]
+        with self.assertRaises(ValueError):
+            list(read_active(lines))
+        lines.append('TOTAL: 31000 TOTAL SWAP PSS: 104')
+        result, = read_active(lines)
+        self.assertEqual(result, [1, 31000, 104] + [50] * 8)
 
     def test_incomplete(self):
         with self.assertRaises(ValueError):

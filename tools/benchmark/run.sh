@@ -15,6 +15,10 @@ stage() {
 sample() {
     dumpsys meminfo "$pkg" | grep -E 'TOTAL:|TOTAL PSS:'
 }
+if [ "${PIPELINE:-0}" = 1 ] && [ "$*" != ours ]; then
+    echo "ABORT pipeline capture expects one Flutter TV trial" >&2
+    exit 2
+fi
 for target in "$@"; do
     prefix=''
     case "$target" in
@@ -36,6 +40,16 @@ for target in "$@"; do
     focus "$pkg"
     pid=$(pidof "$pkg")
     sample
+    if [ "${PIPELINE:-0}" = 1 ]; then
+        CLASSPATH=/data/local/tmp/flutter-tv-bench.jar app_process /system/bin RemoteProbe "$pid" 4200
+        dumpsys SurfaceFlinger --latency "${prefix}${component}#0" | awk '$2 > 0 {print "FRAME",$1,$2,$3}'
+        focus "$pkg"
+        sample
+        sleep 4
+        logcat -b main --pid="$pid" -d -v raw -s flutter:I TvPipe:I | grep -E '^(INPUT|PIPE|DART|MAPS) '
+        echo END
+        continue
+    fi
     CLASSPATH=/data/local/tmp/flutter-tv-bench.jar app_process /system/bin RemoteProbe "$pid" 5000
     dumpsys SurfaceFlinger --latency "${prefix}${component}#0" | awk '$2 > 0 {print "FRAME",$1,$2}'
     focus "$pkg"
