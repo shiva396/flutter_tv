@@ -14,9 +14,11 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.StandardMethodCodec
 import java.io.ByteArrayOutputStream
+import java.io.File
 
 class MainActivity : FlutterActivity() {
     // Accessed only on the channel's serial background queue.
+    private val shortcuts by lazy { ShortcutCache(File(cacheDir, "shortcuts-v1")) }
     private var entries = emptyMap<String, Intent>()
 
     // Callbacks run on the main thread. Only transfer an invalidation counter
@@ -25,7 +27,7 @@ class MainActivity : FlutterActivity() {
     private var watcher: LauncherApps? = null
     private var loadedRevision = -1L
     private var loadedAt = 0L
-    private var loadedLocale = ""
+    private var loadedConfiguration = ""
     private var snapshot = emptyList<Map<String, Any>>()
     private val changes = object : LauncherApps.Callback() {
         private fun invalidate() { revision.incrementAndGet() }
@@ -69,7 +71,9 @@ class MainActivity : FlutterActivity() {
                     result.error("list_failed", e.message, null)
                 }
                 "icon" -> result.success(intent?.component?.let { component ->
-                    runCatching { icon(component) }.getOrNull()
+                    runCatching {
+                        shortcuts.get(component.flattenToString(), "png") { icon(component) }
+                    }.getOrNull()
                 })
                 "launch" -> if (intent == null) {
                     revision.incrementAndGet()
@@ -91,33 +95,45 @@ class MainActivity : FlutterActivity() {
     private fun listApps(): List<Map<String, Any>> {
         val start = SystemClock.elapsedRealtimeNanos()
         val current = revision.get()
-        val locale = resources.configuration.locales.toLanguageTags()
+        val config = resources.configuration
+        val qualifier = "${config.locales.toLanguageTags()}/${config.densityDpi}/${config.uiMode}"
         // A one-minute ceiling bounds stale results on incomplete OEM callbacks.
-        if (watcher != null && loadedRevision == current && loadedLocale == locale &&
+        if (watcher != null && loadedRevision == current && loadedConfiguration == qualifier &&
             start - loadedAt < 60_000_000_000L && snapshot.isNotEmpty()) {
             Log.d("FlutterTvCatalog", "reuse us=" + (SystemClock.elapsedRealtimeNanos() - start) / 1000)
             return snapshot
         }
+        shortcuts.beginScan()
         val intents = linkedMapOf<String, Intent>()
         val apps = mutableListOf<Map<String, Any>>()
         for (category in listOf(Intent.CATEGORY_LEANBACK_LAUNCHER, Intent.CATEGORY_LAUNCHER)) {
             val query = Intent(Intent.ACTION_MAIN).addCategory(category)
             for (match in packageManager.queryIntentActivities(query, 0)) {
                 val info = match.activityInfo
-                if (!info.exported || info.packageName == packageName) continue
+                if (!info.exported || info.packageName == packageName ||
+                    info.packageName == "com.vstv.mercurytransit") continue
                 val component = ComponentName(info.packageName, info.name)
                 val id = component.flattenToString()
                 if (id in intents) continue
                 intents[id] = Intent(query).setComponent(component)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
-                val label = runCatching { match.loadLabel(packageManager).toString().trim() }
-                    .getOrNull().orEmpty().ifBlank { info.packageName }
-                apps.add(mapOf("id" to id, "label" to label, "tv" to (category == Intent.CATEGORY_LEANBACK_LAUNCHER)))
+                shortcuts.register(id, File(info.applicationInfo.sourceDir), qualifier)
+                val label = runCatching {
+                    shortcuts.get(id, "txt") {
+                        match.loadLabel(packageManager).toString().trim().toByteArray()
+                    }.decodeToString()
+                }.getOrNull().orEmpty().ifBlank { info.packageName }
+                apps.add(mapOf(
+                    "id" to id, "label" to label,
+                    "tv" to (category == Intent.CATEGORY_LEANBACK_LAUNCHER),
+                    "assetKey" to shortcuts.assetKey(id)
+                ))
             }
         }
+        shortcuts.prune()
         loadedAt = start
         loadedRevision = current
-        loadedLocale = locale
+        loadedConfiguration = qualifier
         snapshot = apps
         Log.d("FlutterTvCatalog", "scan us=" + (SystemClock.elapsedRealtimeNanos() - start) / 1000)
         entries = intents

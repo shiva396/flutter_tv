@@ -1,10 +1,11 @@
 import 'package:flutter/services.dart';
 
 class AppEntry {
-  const AppEntry(this.id, this.label, {this.tv = false});
+  const AppEntry(this.id, this.label, {this.tv = false, this.assetKey = ''});
 
   final String id;
   final String label;
+  final String assetKey;
   final bool tv;
 }
 
@@ -27,6 +28,7 @@ class AndroidApps implements AppCatalog {
           row['id'] as String,
           row['label'] as String,
           tv: row['tv'] as bool,
+          assetKey: row['assetKey'] as String? ?? '',
         ),
     ];
   }

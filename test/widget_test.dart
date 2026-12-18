@@ -306,6 +306,27 @@ void main() {
     },
   );
 
+  testWidgets('an updated package reloads only its changed icon', (
+    tester,
+  ) async {
+    const video = 'dev.shiva.player/Main';
+    const other = 'com.google.android.youtube.tv/Main';
+    final apps = FakeApps()
+      ..entries = [
+        const AppEntry(video, 'Binge Watch', assetKey: 'first'),
+        const AppEntry(other, 'YouTube'),
+      ];
+    await tester.pumpWidget(FlutterTV(apps: apps));
+    await tester.pumpAndSettle();
+    expect(apps.requested, [video, other]);
+    apps.entries[0] = const AppEntry(video, 'Binge Watch', assetKey: 'second');
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(apps.requested, [video, other, video]);
+    focused(tester, video);
+  });
+
   testWidgets('memory pressure drops icon references without losing focus', (
     tester,
   ) async {

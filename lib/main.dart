@@ -145,7 +145,7 @@ class _HomeState extends State<_Home> with WidgetsBindingObserver {
         _loading ? TvServices.favorites() : Future.value(_favorites),
       ).wait;
       if (!mounted || generation != _refreshGeneration) return;
-      // Android can return the same launches in a different order on resume.
+      // Android can return the same apps in a different order on resume.
       // Compare the visible catalog before allocating sort keys or rebuilding.
       final visible = <String, AppEntry>{
         for (final app in available)
@@ -156,7 +156,10 @@ class _HomeState extends State<_Home> with WidgetsBindingObserver {
           previous.length == visible.length + 1 &&
           visible.values.every((app) {
             final old = previous[app.id];
-            return old != null && old.label == app.label && old.tv == app.tv;
+            return old != null &&
+                old.label == app.label &&
+                old.tv == app.tv &&
+                old.assetKey == app.assetKey;
           })) {
         return;
       }
@@ -173,7 +176,9 @@ class _HomeState extends State<_Home> with WidgetsBindingObserver {
         for (final (app, _) in apps) app.id: app,
       };
       for (final id
-          in _icons.keys.where((id) => !entries.containsKey(id)).toList()) {
+          in _icons.keys
+              .where((id) => entries[id]?.assetKey != previous[id]?.assetKey)
+              .toList()) {
         _icons.remove(id)!.then((image) {
           image?.evict();
         });
