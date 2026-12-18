@@ -53,3 +53,10 @@ app.*.map.json
 /docs/*.png
 *.apk
 *.aab
+
+# Local browsing experiments and media exports
+/site-tv/
+*.jsonl
+*.strm
+*.jks
+*.keystore

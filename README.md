@@ -1,126 +1,92 @@
-<p align="center">
-  <img src="docs/art/flutter-tv.svg" width="100%" alt="Flutter TV — a remote beside the dark dashboard with a mint focus ring">
-</p>
-
-<p align="center">
-  <a href="#use-the-remote">Remote guide</a> ·
-  <a href="#build-on-macos">Quick start</a> ·
-  <a href="#choose-your-home-screen">Home &amp; recovery</a> ·
-  <a href="docs/performance.md">Performance</a>
-</p>
+<div align="center">
 
 # Flutter TV
 
-A lightweight Android TV launcher built with Flutter. Browse installed apps, open a screen receiver and check the network from the couch. Android keeps running the TV’s drivers, system services and apps.
+**A home screen for Android TVs, built around the D-pad.**
 
-**0.6.3 · Development build** &nbsp; / &nbsp; **ARMv7 · 720p** &nbsp; / &nbsp; **Sonivision hi352l · Android 9**
+[![Launcher](https://img.shields.io/badge/Flutter_TV-0.7.0-76f0cf?style=flat-square)](lib/main.dart)
+[![Player](https://img.shields.io/badge/Binge_Watch-0.15-ff4662?style=flat-square)](native-player/README.md)
+[![License](https://img.shields.io/badge/License-MIT-90caff?style=flat-square)](LICENSE)
+
+[Install with USB](docs/install.md) · [Build from source](#build-and-install) · [Binge Watch](#binge-watch) · [Skins](#skins) · [Contribute](CONTRIBUTING.md) · [Roadmap](docs/roadmap.md)
+
+<img src="docs/art/remote.gif" width="896" alt="Using the D-pad to browse apps, open About this TV from RAM and switch the home screen from Canopy to Orbit">
+
+[Watch the 720p walkthrough](docs/art/remote.mp4) · [Reproduce the tour](tools/record-tour.sh)
+
+</div>
+
+The walkthrough uses the actual Flutter interface with sample apps and fictional device readings. On a TV, Android supplies installed app icons and system information.
 
 ## Binge Watch
 
-[Build the optional native player](native-player/README.md) to put **Binge Watch** first in Quick launch. Search across open films, browse classics and resume playback from the couch. The player runs separately from Flutter TV so the launcher does not load a video engine.
+Install the [companion player](native-player/README.md) and it appears first in Quick Launch. Both apps work independently. The launcher never loads the player engine.
+
+- **Discover** 51 films in seven collections, from space exploration and technology to romance and documentaries. Search movies and series with a floating keyboard. Use Movies, Series, Genres and Audio to narrow the local catalog.
+- **Preview** runtime, genres and known audio languages on focus. Hold OK to save a title to My list. Choose a show to browse available seasons.
+- **Play** compatible files with Android's native player. OK reveals centered playback controls with ten-second skips. Audio, subtitles and settings sit on the right. Publisher videos use the YouTube player separately.
+
+The included [collections](native-player/src/main/res/raw/collections.json) contain title metadata. **Find sources** means a title needs a provider match. A film appearing in search does not guarantee a stream, HD, a particular dub or subtitles. No films, private media lists or credentials ship in the repository. Use media you have permission to play.
 
 ## Use the remote
 
-Home starts on the first available shortcut. **All apps** is at the far right of Quick launch and at the top of the left rail. The focused card grows and has a mint outline. Move left from the first card to reach the shortcut rail.
-
-**My favorites** holds up to five shortcuts. Select the pencil to edit the row. Press OK on an app to add or remove it, then Back to finish. Stars identify pinned apps in the editor. The TV stores your choices locally.
-
-| Button | Action |
+| From | Action |
 | --- | --- |
-| **D-pad** | Left and Right move between cards. Down opens the favorites row. Up returns to your last card. |
-| **OK** | Open the focused app or control. Hold without launching twice. |
-| **Back** | Return to the first shortcut from the carousel, favorites or app library. |
-| **Home** | Return to the dashboard when Flutter TV is the preferred launcher. |
+| Quick Launch | Move left or right. Move left from the first tile for the shortcut rail. All apps is also at the far right. |
+| Favorites | Press Down from Quick Launch. Select the pencil to pin up to five apps. Back finishes editing. |
+| RAM | Press Up from Quick Launch, then OK for About this TV. Down restores your previous card. |
+| TV controls | Inspect network and input details or open supported Android settings. Casting requires a compatible installed receiver. |
+| Back / Home | Return toward the first card. Android routes Home to the preferred launcher where supported. |
 
-**TV controls** opens Android settings and shows network details, volume, the current Home app and available inputs. The header shows system RAM used and total in MiB, Wi-Fi strength, sound, date and time. To display a hidden network name, choose **TV controls → Wi-Fi name**. Android may also require location services. The launcher does not save or upload network names or addresses.
+### About this TV
 
-## Designed for a small memory budget
+Read Android's model, build, kernel, CPU, display mode, usable RAM, free data storage, audio input count and uptime. **Refresh** takes another snapshot. **Speaker** plays a short tone at the existing media volume. **Microphone** requests permission only when selected. Select it again after granting permission to measure a two-second peak locally. No audio file is saved. Some remote microphones only work with the system assistant.
 
-Android reports **474.5 MiB of RAM** on the test TV. The dashboard uses a dark green gradient, built-in symbols and small icons supplied by Android. Favorites use text labels. The launcher bundles no wallpaper, poster images or animation files.
+### Skins
 
-The 0.6.3 ARMv7 APK is 12.06 MB. [On-device samples](docs/performance.md#launcher-061) varied with system load. See the [measurement guide](docs/performance.md) to compare releases.
+Choose **Up → RAM → OK → Skin** and press OK to cycle. Changes persist on the TV.
 
-## Build on macOS
-
-Use Flutter 3.50.3 with OpenJDK 21, Android SDK platform 36 and the Android build tools. Set these variables in the terminal session used for development.
-
-```sh
-export JAVA_HOME="$(brew --prefix openjdk@21)/libexec/openjdk.jdk/Contents/Home"
-export ANDROID_HOME="$HOME/Library/Android/sdk"
-export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$PATH"
-flutter pub get
-flutter analyze lib test
-flutter test
-flutter build apk --release --target-platform android-arm
-```
-
-The APK is at `build/app/outputs/flutter-apk/app-release.apk`. This local feasibility build uses the development signing key. Keep it off production distribution channels.
-
-### Connect and install
-
-On the same trusted network, run `adb mdns services` and look for an `_adb._tcp` entry. Alternatively, check the connected network details in TV Settings. The TV previously used port 5555. Enter its current address including the port.
-
-```sh
-printf 'TV IPv4:port > '
-read -r TV
-adb connect "$TV"
-adb -s "$TV" shell 'getprop ro.product.model; getprop ro.build.version.sdk'
-```
-
-Verify hi352l and API 28 before installing. The following commands install or update a matching development build, launch it and report memory use.
-
-```sh
-adb -s "$TV" install -r build/app/outputs/flutter-apk/app-release.apk
-adb -s "$TV" shell am start -W -n dev.shiva.flutter_tv/.MainActivity
-adb -s "$TV" shell dumpsys meminfo dev.shiva.flutter_tv
-adb disconnect "$TV"
-```
-
-## Choose your Home screen
-
-Try Flutter TV as a regular app first. On the hi352l, the [Home helper](tools/tv-home.sh) checks the model and active Android user before changing the preferred launcher. Use the address from the previous step.
-
-```sh
-tools/tv-home.sh "$TV" status
-tools/tv-home.sh "$TV" flutter
-```
-
-**Recovery** · To return to Mercury Transit, run `tools/tv-home.sh "$TV" stock` before uninstalling Flutter TV. The [recovery helper](docs/m4.md#restore-the-original-home) restores Mercury Transit from the installed system image if it was removed for user 0. The [backup guide](docs/m4.md#back-up-the-stock-launcher) includes verified APK checksums. The stock launcher is hidden from Flutter TV’s cards. This firmware can open the stock activity directly at startup even when Android still resolves Home to Flutter TV.
-
-## Mirror a phone
-
-Select **Cast screen** in the carousel or use the cast icon in the left rail. Choose a receiver, then connect from the phone. Flutter TV opens an installed receiver and does not handle the stream itself.
-
-- **Miracast** works with compatible Android phones. Open the receiver and choose the TV from Wireless Display or [Samsung Smart View](https://www.samsung.com/us/support/answer/ANS10001896/). Availability depends on the phone.
-- **1001 TVs** supports [iPhone](https://www.1001tvs.com/ios/) and [Android](https://www.1001tvs.com/how-to-use-screen-receiver/). Use the same Wi-Fi network and install the phone app. Choose Screen Mirroring and scan the receiver code or select the TV. The provider may charge for mirroring.
-
-Only confirm connection requests you recognize. The receiver apps control their own setup, permissions and terms. Native AirPlay and Google Cast are unverified on this firmware.
-
-The [companion app proposal](docs/phone-mirroring.md) describes a possible future receiver and Android and iOS senders.
-
-## Explore the project
-
-| Area | Implementation | Field notes |
+| Canopy | Orbit | Ember |
 | --- | --- | --- |
-| Device discovery | [Read-only checks](tools/discover.sh) | [Hardware and constraints](docs/device-discovery.md) |
-| First launch | [Flutter entry point](lib/main.dart) | [M1 baseline](docs/m1.md) |
-| Remote navigation | [Focus grid](lib/navigation/tv_grid.dart) | [M2 remote checks](docs/m2.md) |
-| Installed apps | [Catalog](lib/apps.dart) · [Android adapter](android/app/src/main/kotlin/dev/shiva/flutter_tv/MainActivity.kt) | [M3 app launching](docs/m3.md) |
-| Android integration | [TV controls](lib/tv_controls.dart) · [Native services](android/app/src/main/kotlin/dev/shiva/flutter_tv/TvServices.kt) | [M4 Home and recovery](docs/m4.md) |
+| Evergreen and mint | Midnight and ice blue | Plum and apricot |
+| Default | Cool contrast | Warm contrast |
 
-<details>
-<summary>Repeat hardware discovery</summary>
+All three use the same focus model and lightweight gradients. [Add your own palette](CONTRIBUTING.md#add-a-skin) without adding a dependency or wallpaper.
 
-Use the dedicated Docker container described in the [device report](docs/device-discovery.md). Confirm the TV's IPv4 address and ADB port on your trusted network. Run from the repository root with the container running.
+## Build and install
+
+Start with Flutter 3.50.3, JDK 21, Android SDK platform tools and the SDK platforms required by Flutter and the player (37.2). Select an authorized Android TV with ADB. On a fresh checkout, build Flutter first to generate the Android Gradle wrapper.
 
 ```sh
-printf 'TV IPv4:port > '
-read -r TV
-docker exec -i flutter-tv-discovery sh -s -- "$TV" < tools/discover.sh
+flutter doctor
+flutter pub get
+flutter test
+flutter build apk --release
+adb devices
+adb install -r build/app/outputs/flutter-apk/app-release.apk
+adb shell am start -n dev.shiva.flutter_tv/.MainActivity
 ```
 
-Approve the Mac's container key on the TV if prompted and retry if necessary. The script checks the model before collecting details and disconnects sessions it opens on normal exit. It leaves existing authorized sessions open. Review the output for missing commands and permission errors. Keep raw logs in the ignored `discovery-local/` directory because they can contain identifiers and installed app names.
+For the optional player, run these from the repository root with the Android SDK on your path and ANDROID_HOME set.
 
-This check reads configuration. It cannot establish remote key delivery, app permissions, installation success or Flutter performance.
+```sh
+android/gradlew -p native-player lintRelease assembleRelease
+adb install -r native-player/build/outputs/apk/release/NativePlayer-release.apk
+adb shell am start -n dev.shiva.player/.PlayerActivity
+```
 
-</details>
+These are developer builds signed locally with development keys. Keep the same key for updates. No APK or signing key is published here.
+
+## Compatibility and recovery
+
+Tested on a **Sonivision hi352l**, Android 9 / API 28, ARMv7, 1280 × 720 at 60 Hz. Android exposes about 474 MiB of RAM. For this board, add `--target-platform android-arm` to the Flutter build. Both APKs declare Android 7+ (API 24). Leanback, Wi-Fi, location and microphone hardware are optional. The universal launcher includes ARMv7, ARM64 and x86-64. Other devices, TV input services, codecs and Home selection need testing. This project runs above Android and does not replace firmware.
+
+Try the launcher as an ordinary app first. Keep a working system launcher installed. Where supported, use Android's default Home setting to switch or revert. The [Home helper](tools/tv-home.sh) and [backup tool](tools/tv-backup.sh) are specific to the hi352l. Read [recovery notes](docs/m4.md) before making changes.
+
+The launcher keeps preferences local. Android can require location permission to expose a Wi-Fi name. The optional player sends search terms and media requests to its [providers](native-player/README.md#sources-and-limits).
+
+## Explore
+
+[Architecture and device discovery](docs/device-discovery.md) · [Release checks](docs/release-audit.md) · [Launcher comparison](docs/comparison.md) · [Performance](docs/performance.md) · [LG webOS comparison](docs/webos-comparison.md) · [Contribution guide](CONTRIBUTING.md)
+
+Original project code is available under the [MIT License](LICENSE). Third-party services, artwork, trademarks and media retain their own terms.
