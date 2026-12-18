@@ -461,16 +461,9 @@ class _Shortcut extends StatelessWidget {
       padding: focused
           ? EdgeInsets.zero
           : const EdgeInsets.symmetric(horizontal: 6, vertical: 17),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Color.alphaBlend(accent.withAlpha(focused ? 135 : 90), paper),
-              const Color(0xff061210),
-            ],
-          ),
+      child: CustomPaint(
+        painter: CardBackdrop(
+          Color.alphaBlend(accent.withAlpha(focused ? 135 : 90), paper),
         ),
         child: Stack(
           fit: StackFit.expand,

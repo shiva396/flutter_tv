@@ -1,0 +1,45 @@
+diff --git a/android/app/src/main/kotlin/dev/shiva/flutter_tv/MainActivity.kt b/android/app/src/main/kotlin/dev/shiva/flutter_tv/MainActivity.kt
+index 82b5ce8..aa4bc88 100644
+--- a/android/app/src/main/kotlin/dev/shiva/flutter_tv/MainActivity.kt
++++ b/android/app/src/main/kotlin/dev/shiva/flutter_tv/MainActivity.kt
+@@ -47,6 +47,40 @@ class MainActivity : FlutterActivity() {
+
+     private var clock: KeyFrameClock? = null
+
++    override fun onFlutterUiDisplayed() {
++        super.onFlutterUiDisplayed()
++        if (intent.getBooleanExtra("measurePages", false)) {
++            Thread {
++                val header = Regex("^[0-9a-f]+-[0-9a-f]+ ")
++                for (delay in listOf(0L, 800L, 3000L)) {
++                    Thread.sleep(delay)
++                    val data = File("/proc/self/smaps").bufferedReader().use { it.readText() }
++                    val rows = StringBuilder()
++                    var name = ""
++                    var offset = ""
++                    var pss = 0
++                    var clean = 0
++                    data.lineSequence().forEach { line ->
++                        when {
++                            header.containsMatchIn(line) -> {
++                                name = when {
++                                    line.contains(applicationInfo.sourceDir) -> "launcher.apk"
++                                    line.contains("/data/app/") -> "installed"
++                                    else -> line.substringAfter('/', "anon").substringAfterLast('/')
++                                }
++                                offset = line.split(" ")[2]
++                            }
++                            line.startsWith("Pss:") -> pss = line.substringAfter(':').trim().substringBefore(' ').toInt()
++                            line.startsWith("Private_Clean:") -> clean = line.substringAfter(':').trim().substringBefore(' ').toInt()
++                            line.startsWith("Private_Dirty:") && pss > 0 -> rows.append("$name,$offset,$pss,$clean," + line.substringAfter(':').trim().substringBefore(' ') + "|")
++                        }
++                    }
++                    rows.toString().chunked(3000).forEach { Log.i("PageMap", "$delay $it") }
++                }
++            }.start()
++        }
++    }
++
+     override fun onResume() {
+         super.onResume()
+         // A per-launch opt-out lets the benchmark compare the same APK.

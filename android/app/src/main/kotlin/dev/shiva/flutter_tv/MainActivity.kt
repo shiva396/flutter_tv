@@ -1,5 +1,6 @@
 package dev.shiva.flutter_tv
 
+import android.content.Context
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.LauncherApps
@@ -11,6 +12,7 @@ import android.util.Log
 import java.util.concurrent.atomic.AtomicLong
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import io.flutter.FlutterInjector
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -38,6 +40,13 @@ class MainActivity : FlutterActivity() {
         override fun onPackageChanged(name: String, user: UserHandle) = invalidate()
         override fun onPackagesAvailable(names: Array<out String>, user: UserHandle, replacing: Boolean) = invalidate()
         override fun onPackagesUnavailable(names: Array<out String>, user: UserHandle, replacing: Boolean) = invalidate()
+    }
+
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(base)
+        // Overlap engine library loading with window setup. FlutterActivity
+        // finishes initialization using the same process-wide loader.
+        FlutterInjector.instance().flutterLoader().startInitialization(base.applicationContext)
     }
 
     override fun onDestroy() {

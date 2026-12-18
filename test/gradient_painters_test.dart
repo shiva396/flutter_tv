@@ -56,6 +56,29 @@ void main() {
     );
   }
   for (final size in [const Size(250, 302), const Size(238, 268)]) {
+    test('card backdrop matches the diagonal at $size', () async {
+      for (final accent in const [
+        Color(0xffff394d),
+        Color(0xff46efac),
+        Color(0xff36afff),
+      ]) {
+        for (final alpha in [90, 135]) {
+          final start = Color.alphaBlend(
+            accent.withAlpha(alpha),
+            const Color(0xff020e0b),
+          );
+          await compare(
+            size,
+            CardBackdrop(start),
+            LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [start, const Color(0xff061210)],
+            ),
+          );
+        }
+      }
+    });
     test(
       'card shade matches the original at $size',
       () => compare(

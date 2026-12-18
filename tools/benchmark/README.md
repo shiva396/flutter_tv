@@ -132,3 +132,34 @@ adb shell dumpsys SurfaceFlinger >discovery-local/layers.txt
 ```
 
 The [composition study](../../docs/benchmarks/composition.md) reports two views of the same data. The headline metric from report.py keeps the first eligible presentation as before. For the stage breakdown, latch.py requires one desired timestamp within 250 ms of each key and ordered ready/present timestamps in that window. It labels non-unique and missing matches, and refuses wrapped histories. Neither analysis directly observes a buffer latch or photons.
+
+## Attribute startup memory on the hi352l
+
+The temporary patch samples the launcher's own Linux smaps in a worker launched by Flutter's first-display callback. Only build it for a local test. Raw logcat includes mapping names. Keep it private and restore the uninstrumented build before timing or distribution. The worker itself allocates memory, especially after the first snapshot.
+
+```sh
+mkdir -p discovery-local/pages
+git apply --check tools/benchmark/pages.patch
+git apply tools/benchmark/pages.patch
+flutter build apk --release --no-pub --target-platform android-arm --split-debug-info=discovery-local/pages/symbols
+git apply -R tools/benchmark/pages.patch
+cp build/app/outputs/flutter-apk/app-release.apk discovery-local/pages/probe.apk
+adb install -r discovery-local/pages/probe.apk
+adb shell cmd package compile -m speed -f dev.shiva.flutter_tv
+```
+
+Use the same signing key for both builds. Start with Binge Watch idle. Stream the tag before launch because the TV's small log buffer can drop earlier messages. In a shell with the test TV selected, repeat the following for each sample and use a new filename.
+
+```sh
+adb shell am start -W -n dev.shiva.player/.PlayerActivity
+adb shell am force-stop dev.shiva.flutter_tv
+adb logcat -T 1 -b main -v raw -s PageMap:I >discovery-local/pages/sample1.txt &
+reader=$!
+sleep 1
+adb shell am start -W -n dev.shiva.flutter_tv/.MainActivity --ez measurePages true
+sleep 15
+kill "$reader"
+python3 -B tools/benchmark/pages.py --first-only discovery-local/pages/probe.apk discovery-local/pages/sample1.txt
+```
+
+Check that the first record starts with app_process32 on this firmware. Discard truncated or repeated captures. Remove `--first-only` for all three snapshots. The second and third waits are relative to completion of the preceding scan. Use the exact probe APK for analysis. The parser reads ZIP local headers to map file offsets to uncompressed libraries. The [startup study](../../docs/benchmarks/startup.md) uses only first-display snapshots.

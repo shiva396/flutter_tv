@@ -74,3 +74,33 @@ class CardShade extends CustomPainter {
   @override
   bool shouldRepaint(CardShade old) => false;
 }
+
+// Project each corner onto the diagonal once. Interpolating these opaque
+// colors over two triangles gives the same linear ramp without a shader.
+class CardBackdrop extends CustomPainter {
+  const CardBackdrop(this.start);
+  final Color start;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    const end = Color(0xff061210);
+    final w = size.width, h = size.height;
+    final across = w * w / (w * w + h * h);
+    final mesh = ui.Vertices(
+      ui.VertexMode.triangleStrip,
+      [Offset.zero, Offset(w, 0), Offset(0, h), Offset(w, h)],
+      colors: [
+        start,
+        Color.lerp(start, end, across)!,
+        Color.lerp(start, end, 1 - across)!,
+        end,
+      ],
+    );
+    canvas.drawVertices(mesh, BlendMode.dst, Paint());
+    mesh.dispose();
+  }
+
+  @override
+  bool shouldRepaint(CardBackdrop old) => start != old.start;
+}
