@@ -1,0 +1,564 @@
+[
+  {
+    "group": "Space & exploration",
+    "titles": [
+      {
+        "id": "tt0816692",
+        "name": "Interstellar",
+        "genres": [
+          "Adventure",
+          "Sci-Fi"
+        ],
+        "year": "2014",
+        "duration": "169 min"
+      },
+      {
+        "id": "tt3659388",
+        "name": "The Martian",
+        "genres": [
+          "Adventure",
+          "Drama",
+          "Sci-Fi"
+        ],
+        "year": "2015",
+        "duration": "141 min"
+      },
+      {
+        "id": "tt1454468",
+        "name": "Gravity",
+        "genres": [
+          "Drama",
+          "Sci-Fi",
+          "Thriller"
+        ],
+        "year": "2013",
+        "duration": "91 min"
+      },
+      {
+        "id": "tt0078748",
+        "name": "Alien",
+        "genres": [
+          "Sci-Fi"
+        ],
+        "year": "1979",
+        "duration": "117 min"
+      },
+      {
+        "id": "tt2543164",
+        "name": "Arrival",
+        "genres": [
+          "Drama",
+          "Mystery",
+          "Sci-Fi"
+        ],
+        "year": "2016",
+        "duration": "116 min"
+      },
+      {
+        "id": "tt21940010",
+        "name": "A Million Miles Away",
+        "genres": [
+          "Biography",
+          "Drama"
+        ],
+        "year": "2023",
+        "duration": "122 min"
+      }
+    ]
+  },
+  {
+    "group": "Hackers & tech",
+    "titles": [
+      {
+        "id": "tt1285016",
+        "name": "The Social Network",
+        "genres": [
+          "Biography",
+          "Drama"
+        ],
+        "year": "2010",
+        "duration": "121 min"
+      },
+      {
+        "id": "tt0113243",
+        "name": "Hackers",
+        "genres": [
+          "Crime",
+          "Drama",
+          "Romance"
+        ],
+        "year": "1995",
+        "duration": "105 min"
+      },
+      {
+        "id": "tt0133093",
+        "name": "The Matrix",
+        "genres": [
+          "Action",
+          "Sci-Fi"
+        ],
+        "year": "1999",
+        "duration": "136 min"
+      },
+      {
+        "id": "tt0470752",
+        "name": "Ex Machina",
+        "genres": [
+          "Drama",
+          "Sci-Fi",
+          "Thriller"
+        ],
+        "year": "2015",
+        "duration": "108 min"
+      },
+      {
+        "id": "tt0284978",
+        "name": "Cypher",
+        "genres": [
+          "Mystery",
+          "Sci-Fi",
+          "Thriller"
+        ],
+        "year": "2002",
+        "duration": "95 min"
+      },
+      {
+        "id": "tt2080374",
+        "name": "Steve Jobs",
+        "genres": [
+          "Biography",
+          "Drama"
+        ],
+        "year": "2015",
+        "duration": "122 min"
+      },
+      {
+        "id": "tt3774114",
+        "name": "Snowden",
+        "genres": [
+          "Biography",
+          "Crime",
+          "Drama"
+        ],
+        "year": "2016",
+        "duration": "135 min"
+      },
+      {
+        "id": "tt0181689",
+        "name": "Minority Report",
+        "genres": [
+          "Action",
+          "Crime",
+          "Mystery"
+        ],
+        "year": "2002",
+        "duration": "145 min"
+      }
+    ]
+  },
+  {
+    "group": "Mind games",
+    "titles": [
+      {
+        "id": "tt0137523",
+        "name": "Fight Club",
+        "genres": [
+          "Crime",
+          "Drama",
+          "Thriller"
+        ],
+        "year": "1999",
+        "duration": "139 min"
+      },
+      {
+        "id": "tt0209144",
+        "name": "Memento",
+        "genres": [
+          "Mystery",
+          "Thriller"
+        ],
+        "year": "2001",
+        "duration": "113 min"
+      },
+      {
+        "id": "tt0407887",
+        "name": "The Departed",
+        "genres": [
+          "Crime",
+          "Drama",
+          "Thriller"
+        ],
+        "year": "2006",
+        "duration": "151 min"
+      },
+      {
+        "id": "tt0482571",
+        "name": "The Prestige",
+        "genres": [
+          "Drama",
+          "Mystery",
+          "Sci-Fi"
+        ],
+        "year": "2006",
+        "duration": "131 min"
+      },
+      {
+        "id": "tt0114369",
+        "name": "Seven",
+        "genres": [
+          "Crime",
+          "Drama",
+          "Mystery"
+        ],
+        "year": "1995",
+        "duration": "127 min"
+      },
+      {
+        "id": "tt0166924",
+        "name": "Mulholland Drive",
+        "genres": [
+          "Drama",
+          "Mystery",
+          "Thriller"
+        ],
+        "year": "2001",
+        "duration": "147 min"
+      },
+      {
+        "id": "tt1130884",
+        "name": "Shutter Island",
+        "genres": [
+          "Mystery",
+          "Thriller"
+        ],
+        "year": "2010",
+        "duration": "138 min"
+      },
+      {
+        "id": "tt1375666",
+        "name": "Inception",
+        "genres": [
+          "Adventure",
+          "Sci-Fi",
+          "Thriller"
+        ],
+        "year": "2010",
+        "duration": "148 min"
+      }
+    ]
+  },
+  {
+    "group": "Life & ambition",
+    "titles": [
+      {
+        "id": "tt2361509",
+        "name": "The Intern",
+        "genres": [
+          "Comedy",
+          "Drama"
+        ],
+        "year": "2015",
+        "duration": "121 min"
+      },
+      {
+        "id": "tt0458352",
+        "name": "The Devil Wears Prada",
+        "genres": [
+          "Comedy",
+          "Drama"
+        ],
+        "year": "2006",
+        "duration": "109 min"
+      },
+      {
+        "id": "tt0454921",
+        "name": "The Pursuit of Happyness",
+        "genres": [
+          "Biography",
+          "Drama"
+        ],
+        "year": "2006",
+        "duration": "117 min"
+      },
+      {
+        "id": "tt4846340",
+        "name": "Hidden Figures",
+        "genres": [
+          "Biography",
+          "Drama",
+          "History"
+        ],
+        "year": "2017",
+        "duration": "127 min"
+      },
+      {
+        "id": "tt2234155",
+        "name": "The Internship",
+        "genres": [
+          "Comedy"
+        ],
+        "year": "2013",
+        "duration": "119 min"
+      },
+      {
+        "id": "tt1596346",
+        "name": "Soul Surfer",
+        "genres": [
+          "Biography",
+          "Drama",
+          "Family"
+        ],
+        "year": "2011",
+        "duration": "112 min"
+      }
+    ]
+  },
+  {
+    "group": "Romance",
+    "titles": [
+      {
+        "id": "tt2674426",
+        "name": "Me Before You",
+        "genres": [
+          "Drama",
+          "Romance"
+        ],
+        "year": "2016",
+        "duration": "110 min"
+      },
+      {
+        "id": "tt10886166",
+        "name": "365 Days",
+        "genres": [
+          "Drama",
+          "Romance"
+        ],
+        "year": "2020",
+        "duration": "114 min"
+      },
+      {
+        "id": "tt2322441",
+        "name": "Fifty Shades of Grey",
+        "genres": [
+          "Drama",
+          "Romance",
+          "Thriller"
+        ],
+        "year": "2015",
+        "duration": "125 min"
+      },
+      {
+        "id": "tt4126476",
+        "name": "After",
+        "genres": [
+          "Drama",
+          "Romance"
+        ],
+        "year": "2019",
+        "duration": "106 min"
+      },
+      {
+        "id": "tt10362466",
+        "name": "After We Collided",
+        "genres": [
+          "Drama",
+          "Romance"
+        ],
+        "year": "2020",
+        "duration": "105 min"
+      },
+      {
+        "id": "tt0332280",
+        "name": "The Notebook",
+        "genres": [
+          "Drama",
+          "Romance"
+        ],
+        "year": "2004",
+        "duration": "123 min"
+      },
+      {
+        "id": "tt2194499",
+        "name": "About Time",
+        "genres": [
+          "Comedy",
+          "Drama",
+          "Fantasy"
+        ],
+        "year": "2013",
+        "duration": "123 min"
+      },
+      {
+        "id": "tt3783958",
+        "name": "La La Land",
+        "genres": [
+          "Comedy",
+          "Drama",
+          "Music"
+        ],
+        "year": "2016",
+        "duration": "129 min"
+      },
+      {
+        "id": "tt0120338",
+        "name": "Titanic",
+        "genres": [
+          "Drama",
+          "Romance"
+        ],
+        "year": "1997",
+        "duration": "194 min"
+      },
+      {
+        "id": "tt1343092",
+        "name": "The Great Gatsby",
+        "genres": [
+          "Drama",
+          "Romance"
+        ],
+        "year": "2013",
+        "duration": "143 min"
+      },
+      {
+        "id": "tt1647985",
+        "name": "After You",
+        "genres": [
+          "Comedy",
+          "Drama",
+          "Romance"
+        ],
+        "year": "2013",
+        "duration": "87 min"
+      }
+    ]
+  },
+  {
+    "group": "Teen adventures",
+    "titles": [
+      {
+        "id": "tt1392170",
+        "name": "The Hunger Games",
+        "genres": [
+          "Action",
+          "Adventure",
+          "Sci-Fi"
+        ],
+        "year": "2012",
+        "duration": "142 min"
+      },
+      {
+        "id": "tt1790864",
+        "name": "The Maze Runner",
+        "genres": [
+          "Action",
+          "Mystery",
+          "Sci-Fi"
+        ],
+        "year": "2014",
+        "duration": "113 min"
+      },
+      {
+        "id": "tt1840309",
+        "name": "Divergent",
+        "genres": [
+          "Action",
+          "Adventure",
+          "Drama"
+        ],
+        "year": "2014",
+        "duration": "140 min"
+      },
+      {
+        "id": "tt1659337",
+        "name": "The Perks of Being a Wallflower",
+        "genres": [
+          "Drama"
+        ],
+        "year": "2012",
+        "duration": "103 min"
+      },
+      {
+        "id": "tt2582846",
+        "name": "The Fault in Our Stars",
+        "genres": [
+          "Drama",
+          "Romance"
+        ],
+        "year": "2014",
+        "duration": "126 min"
+      }
+    ]
+  },
+  {
+    "group": "Space documentaries",
+    "titles": [
+      {
+        "id": "tt8760684",
+        "name": "Apollo 11",
+        "genres": [
+          "Documentary",
+          "History"
+        ],
+        "year": "2019",
+        "duration": "93 min"
+      },
+      {
+        "id": "tt14179942",
+        "name": "Good Night Oppy",
+        "genres": [
+          "Documentary"
+        ],
+        "year": "2022",
+        "duration": "105 min"
+      },
+      {
+        "id": "tt6223974",
+        "name": "The Farthest",
+        "genres": [
+          "Documentary",
+          "History"
+        ],
+        "year": "2017",
+        "duration": "121 min"
+      },
+      {
+        "id": "tt2800050",
+        "name": "A Beautiful Planet",
+        "genres": [
+          "Documentary"
+        ],
+        "year": "2016",
+        "duration": "45 min"
+      },
+      {
+        "id": "tt0097372",
+        "name": "For All Mankind",
+        "genres": [
+          "Documentary",
+          "History"
+        ],
+        "year": "1989",
+        "duration": "80 min"
+      },
+      {
+        "id": "tt27837488",
+        "name": "Unknown: Cosmic Time Machine",
+        "genres": [
+          "Documentary"
+        ],
+        "year": "2023",
+        "duration": "64 min"
+      },
+      {
+        "id": "tt1433813",
+        "name": "Hubble 3D",
+        "genres": [
+          "Documentary",
+          "Short"
+        ],
+        "year": "2010",
+        "duration": "40 min"
+      }
+    ]
+  }
+]

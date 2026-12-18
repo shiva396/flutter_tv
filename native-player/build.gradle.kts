@@ -11,9 +11,9 @@ android {
         }
     }
     defaultConfig {
-        minSdk = 28
+        minSdk = 24
         targetSdk = 36
-        versionCode = 5
-        versionName = "0.5"
+        versionCode = 15
+        versionName = "0.15"
     }
 }

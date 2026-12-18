@@ -1,0 +1,43 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1">
+<title>Binge Watch · Series coverage</title>
+<style>
+body{background:#090d14;color:#f4f7fc;font:16px/1.55 system-ui;max-width:1000px;margin:5vh auto;padding:0 5%}
+h1{font-size:clamp(34px,5vw,55px);letter-spacing:-.045em;line-height:1.12;margin:15px 0} small{color:#ff778b;font-weight:700;letter-spacing:.2em}
+p,footer{color:#b3c3d4;max-width:850px}a,strong{color:#73e1c0}input,select{background:#152031;color:white;border:1px solid #516077;border-radius:8px;padding:12px;font-size:16px;margin:6px 5px 15px 0}
+details{border-bottom:1px solid #243344;padding:14px 0}summary{cursor:pointer;font-size:18px;font-weight:600}summary span{float:right;font-weight:400;color:#b7cce0}progress{display:block;width:100%;height:6px;accent-color:#6cdaaf;margin:9px 0 0}
+article{padding:12px;margin:12px 0;background:#121e2d;border-radius:6px;overflow-wrap:anywhere;color:#c9d6e4}footer{margin:30px 0}
+</style>
+<small>BINGE WATCH &nbsp; / &nbsp; SERIES</small>
+<h1>Episode coverage</h1>
+<p id=totals></p>
+<p>Each count represents a file whose opening sample decoded with video and audio. Expand a show to see which episodes still need verification. A full bar means all listed episode numbers have samples. It does not guarantee every language, matching cut or uninterrupted playback.</p>
+<input type=search placeholder="Find a series" aria-label="Find a series"><select aria-label="Filter by coverage"><option value="">All shows</option><option>Complete</option><option>Partial</option></select>
+<main></main>
+<footer>Regular episodes from Cinemeta and <a href="https://www.tvmaze.com/shows/27436">TVmaze for Money Heist</a>. Episode numbering can vary between releases. Specials and known future air dates are excluded.</footer>
+<script>
+const shows=new Map();let count=0,total=0;
+for(const [title,season,n,m,gaps] of SERIES_DATA){
+ if(!shows.has(title))shows.set(title,{n:0,m:0,seasons:[]});
+ const s=shows.get(title);s.n+=n;s.m+=m;count+=n;total+=m;
+ s.seasons.push({season,n,m,gaps});
+}
+const complete=[...shows.values()].filter(s=>s.n===s.m).length;
+document.querySelector('#totals').textContent=count+' of '+total+' episode samples decoded · '+complete+' of '+shows.size+' shows complete';
+const [query,filter]=document.querySelectorAll('input,select');
+function render(){
+ const parent=document.querySelector('main');parent.replaceChildren();
+ for(const [title,{n,m,seasons}] of shows){
+ if(!title.toLowerCase().includes(query.value.toLowerCase().trim()) || (filter.value && (filter.value==='Complete')!==(n===m)))continue;
+ const box=document.createElement('details'),head=document.createElement('summary'),num=document.createElement('span'),bar=document.createElement('progress');
+ num.textContent=n+' / '+m;head.append(num,title);bar.value=n;bar.max=m;head.append(bar);box.append(head);
+ for(const s of seasons){
+ const item=document.createElement('article'),name=document.createElement('strong');
+ name.textContent=s.season+'   ·   '+s.n+' / '+s.m;
+ item.append(name);if(s.gaps)item.append(document.createElement('br'),'Unverified — '+s.gaps);
+ box.append(item);
+ }
+ parent.append(box);
+ }
+}
+query.oninput=filter.onchange=render;render();
+</script></html>

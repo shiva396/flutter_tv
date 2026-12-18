@@ -1,0 +1,35 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Binge Watch • Playback checks</title>
+<style>
+body{margin:4vw auto;width:92%;background:#0a0e14;color:#edf2fb;font:16px/1.55 system-ui}
+h1{letter-spacing:-.04em;font-size:clamp(36px,5vw,62px);margin:10px 0}
+small{letter-spacing:3px;color:#ff6c84;font-weight:bold}
+p{max-width:850px;color:#bdc7d6}
+input,select{padding:11px;background:#16202b;border:1px solid #455165;color:white;border-radius:6px;font:inherit;margin:4px 6px 4px 0}
+input{width:min(380px,83%)}div{max-height:62vh;overflow:auto}
+table{width:100%;border-collapse:collapse;text-align:left}th,td{padding:10px;border-bottom:1px solid #27303e}
+td:first-child{font-weight:600;min-width:170px}td:nth-child(4){min-width:150px}td:nth-child(8){max-width:280px}
+th{position:sticky;top:0;background:#172232;color:#c1cadc}
+tr:hover{background:#15202b}tr.ok td:nth-child(4),strong{color:#70e4be}
+</style>
+<small>BINGE WATCH &nbsp; / &nbsp; NATIVE PLAYER</small>
+<h1>Playback checks</h1>
+<p>A sample passed when the computer decoded picture and sound. Track languages come from the file. A series result covers only the episode shown. TV compatibility and full playback still depend on the source and decoder. Reload this local page to see newly completed checks.</p>
+<input type=search id=query aria-label="Search" placeholder="Title, year, language code or IMDb ID">
+<select id=kind aria-label="Type"><option value="">All types</option><option>Movie</option><option>Series</option><option>Episode</option><option>Video</option></select>
+<select id=stage aria-label="Check"><option value="">All checks</option></select>
+<p id=total></p>
+<div><table><thead><tr><th>Title<th>Type<th>Year<th>Check<th>Episode<th>Resolution<th>Audio<th>Subtitles<th>Video<th>IMDb ID</thead><tbody></tbody></table></div>
+<script>
+const rows=ROWS_JSON;
+const [query,kind,stage]=document.querySelectorAll('input,select');
+for(const name of new Set(rows.map(r=>r[3])))stage.add(new Option(name,name));
+if(rows.some(r=>r[3]==='Sample decoded'))stage.value='Sample decoded';
+function show(){
+ const matches=rows.filter(r=>(!kind.value||kind.value===r[1])&&(!stage.value||stage.value===r[3])&&r.join(' ').toLowerCase().includes(query.value.toLowerCase().trim()));
+ document.getElementById('total').textContent=matches.length+' of '+rows.length+' entries shown  •  eng English, tam Tamil, hin Hindi, mal Malayalam, und unknown';
+ const body=document.querySelector('tbody');body.replaceChildren();
+ for(const r of matches){const tr=body.insertRow();if(r[3]==='Sample decoded')tr.className='ok';for(const value of r)tr.insertCell().textContent=value||'—'}
+}
+for(const el of [query,kind,stage])el.oninput=show;show();
+</script>
