@@ -1,17 +1,22 @@
 package dev.shiva.flutter_tv
 
+import android.Manifest
 import android.app.Activity
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.media.AudioManager
 import android.media.tv.TvContract
 import android.media.tv.TvInputInfo
 import android.media.tv.TvInputManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.net.wifi.WifiManager
+import android.os.Build
 import android.provider.Settings
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.StandardMethodCodec
+import java.net.Inet4Address
 
 class TvServices(private val activity: Activity, messenger: BinaryMessenger) {
     private val channel = MethodChannel(
@@ -28,6 +33,24 @@ class TvServices(private val activity: Activity, messenger: BinaryMessenger) {
     init {
         channel.setMethodCallHandler { call, result ->
             when (call.method) {
+                "indicators" -> try {
+                    result.success(indicators())
+                } catch (e: RuntimeException) {
+                    result.error("indicators_failed", e.message, null)
+                }
+                "showWifiName" -> activity.runOnUiThread {
+                    try {
+                        val permissions = if (Build.VERSION.SDK_INT <= 28) {
+                            arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION)
+                        } else {
+                            arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
+                        }
+                        activity.requestPermissions(permissions, 7401)
+                        result.success(null)
+                    } catch (e: RuntimeException) {
+                        result.error("permission_failed", e.message, null)
+                    }
+                }
                 "isHome" -> result.success(homeInfo()?.packageName == activity.packageName)
                 "status" -> try {
                     result.success(status())
@@ -69,10 +92,38 @@ class TvServices(private val activity: Activity, messenger: BinaryMessenger) {
         Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0
     )?.activityInfo
 
+    @Suppress("DEPRECATION")
+    private fun indicators(): Map<String, Any?> {
+        val transport = runCatching { network() }.getOrDefault("Unknown")
+        val audio = activity.getSystemService(AudioManager::class.java)
+        val wifi = if (transport == "Wi-Fi") runCatching {
+            activity.applicationContext.getSystemService(WifiManager::class.java)?.connectionInfo
+        }.getOrNull() else null
+        val ssid = wifi?.ssid?.removeSurrounding("\"")?.takeUnless {
+            it.isBlank() || it == WifiManager.UNKNOWN_SSID || it == "0x"
+        }
+        val permission = if (Build.VERSION.SDK_INT <= 28)
+            Manifest.permission.ACCESS_COARSE_LOCATION else Manifest.permission.ACCESS_FINE_LOCATION
+        return mapOf(
+            "network" to transport,
+            "ssid" to ssid,
+            "askName" to (transport == "Wi-Fi" && ssid == null &&
+                activity.checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED),
+            "bars" to wifi?.rssi?.takeIf { it in -126..-1 }?.let { WifiManager.calculateSignalLevel(it, 4) + 1 },
+            "volume" to audio?.getStreamVolume(AudioManager.STREAM_MUSIC),
+            "maxVolume" to audio?.getStreamMaxVolume(AudioManager.STREAM_MUSIC),
+            "muted" to audio?.isStreamMute(AudioManager.STREAM_MUSIC)
+        )
+    }
+
     private fun status(): Map<String, Any?> {
         val pm = activity.packageManager
         val homeInfo = homeInfo()
-        val audio = activity.getSystemService(AudioManager::class.java)
+        val ipv4 = runCatching {
+            val manager = activity.getSystemService(ConnectivityManager::class.java)
+            manager?.getLinkProperties(manager.activeNetwork)?.linkAddresses
+                ?.map { it.address }?.firstOrNull { it is Inet4Address }?.hostAddress
+        }.getOrNull()
         val inputs = runCatching {
             activity.getSystemService(TvInputManager::class.java)?.tvInputList
         }.getOrNull()
@@ -80,14 +131,11 @@ class TvServices(private val activity: Activity, messenger: BinaryMessenger) {
             val info = pm.resolveActivity(Intent(action), 0)?.activityInfo
             info != null && info.exported && !info.name.endsWith(".EmptyStubActivity")
         }.keys.toList()
-        return mapOf(
+        return indicators() + mapOf(
             "actions" to available,
+            "ipv4" to ipv4,
             "home" to homeInfo?.loadLabel(pm)?.toString(),
             "isHome" to (homeInfo?.packageName == activity.packageName),
-            "network" to runCatching { network() }.getOrDefault("Unknown"),
-            "volume" to audio?.getStreamVolume(AudioManager.STREAM_MUSIC),
-            "maxVolume" to audio?.getStreamMaxVolume(AudioManager.STREAM_MUSIC),
-            "muted" to audio?.isStreamMute(AudioManager.STREAM_MUSIC),
             "hdmi" to inputs?.count { it.type == TvInputInfo.TYPE_HDMI },
             "liveTv" to (Intent(Intent.ACTION_VIEW, TvContract.Channels.CONTENT_URI)
                 .resolveActivity(pm) != null)

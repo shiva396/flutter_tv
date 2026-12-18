@@ -9,6 +9,7 @@ import 'dashboard.dart';
 import 'gallery.dart';
 import 'navigation/tv_grid.dart';
 import 'scene.dart';
+import 'status_bar.dart';
 import 'theme.dart';
 import 'tv_controls.dart';
 
@@ -279,7 +280,7 @@ class _HomeState extends State<_Home> {
                         ),
                       ),
                     const SizedBox(width: 22),
-                    const _Clock(),
+                    const StatusBar(),
                   ],
                 ),
                 const SizedBox(height: 27),
@@ -424,43 +425,6 @@ class _AppTile extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _Clock extends StatefulWidget {
-  const _Clock();
-  @override
-  State<_Clock> createState() => _ClockState();
-}
-
-class _ClockState extends State<_Clock> {
-  late final Timer _timer;
-  @override
-  void initState() {
-    super.initState();
-    _timer = Timer.periodic(
-      const Duration(seconds: 15),
-      (_) => setState(() {}),
-    );
-  }
-
-  @override
-  void dispose() {
-    _timer.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final now = DateTime.now();
-    return Text(
-      '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}',
-      style: const TextStyle(
-        color: ink,
-        fontSize: 26,
-        fontWeight: FontWeight.w700,
       ),
     );
   }

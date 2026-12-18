@@ -30,6 +30,12 @@ class TvServices {
   static Future<Map<String, dynamic>> status() async =>
       await _channel.invokeMapMethod<String, dynamic>('status') ?? {};
 
+  static Future<Map<String, dynamic>> indicators() async =>
+      await _channel.invokeMapMethod<String, dynamic>('indicators') ?? {};
+
+  static Future<void> showWifiName() =>
+      _channel.invokeMethod<void>('showWifiName');
+
   static Future<void> open(String key) =>
       _channel.invokeMethod<void>('open', key);
 }
@@ -47,6 +53,7 @@ class _TvControlsState extends State<TvControls> {
     'settings': 'Settings',
     'about': 'About',
     'refresh': 'Refresh',
+    'wifiName': 'Wi-Fi name',
   };
   late final AppLifecycleListener _listener;
   Map<String, dynamic> _status = {};
@@ -85,7 +92,11 @@ class _TvControlsState extends State<TvControls> {
   Future<void> _open(String key) async {
     if (key == 'refresh') return _refresh();
     try {
-      await TvServices.open(key);
+      if (key == 'wifiName') {
+        await TvServices.showWifiName();
+      } else {
+        await TvServices.open(key);
+      }
     } catch (_) {
       if (mounted) setState(() => _error = 'Could not open ${_labels[key]}');
     }
@@ -137,14 +148,33 @@ class _TvControlsState extends State<TvControls> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                const Text(
-                  'TV controls',
-                  style: TextStyle(fontSize: 48, fontWeight: FontWeight.bold),
+                Row(
+                  children: [
+                    const Text(
+                      'TV controls',
+                      style: TextStyle(
+                        fontSize: 48,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const Spacer(),
+                    if (_status['ipv4'] case final String ip)
+                      Text(
+                        'TV IP   $ip',
+                        style: const TextStyle(
+                          fontSize: 21,
+                          color: Color(0xffadc1d4),
+                        ),
+                      ),
+                  ],
                 ),
                 const SizedBox(height: 36),
                 Row(
                   children: [
-                    _Reading('Connection', _status['network'] ?? 'Unknown'),
+                    _Reading(
+                      'Connection',
+                      _status['ssid'] ?? _status['network'] ?? 'Unknown',
+                    ),
                     _Reading('Media volume', sound),
                     _Reading('Home app', home),
                   ],
@@ -164,10 +194,14 @@ class _TvControlsState extends State<TvControls> {
                 const SizedBox(height: 40),
                 Expanded(
                   child: TvGrid<String>(
-                    columns: 5,
+                    columns: _status['askName'] == true ? 6 : 5,
                     aspectRatio: 2.25,
                     spacing: 16,
-                    items: [...actions, 'refresh'],
+                    items: [
+                      ...actions,
+                      if (_status['askName'] == true) 'wifiName',
+                      'refresh',
+                    ],
                     onActivate: _open,
                     tileBuilder: (_, id, focused) => Container(
                       alignment: Alignment.center,
@@ -188,6 +222,11 @@ class _TvControlsState extends State<TvControls> {
                 ),
                 if (_error != null)
                   Text(_error!, style: const TextStyle(fontSize: 22))
+                else if (_status['askName'] == true)
+                  const Text(
+                    'Wi-Fi name is optional. Android asks for location access to show it.',
+                    style: TextStyle(fontSize: 21),
+                  )
                 else
                   const Row(
                     children: [

@@ -1,7 +1,7 @@
 name: flutter_tv
 description: "Remote-first Flutter TV home and Android application launcher."
 publish_to: 'none'
-version: 0.4.2+6
+version: 0.4.3+7
 
 environment:
   sdk: ^3.14.3

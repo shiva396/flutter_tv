@@ -10,6 +10,12 @@ The dashboard prioritizes installed video and music apps. It shows **Cast screen
 
 The six [local Lottie clips](assets/motion) use vector shapes. Only the focused card plays, after a 230 ms pause. Each clip is 16 frames at 18 fps, plays once, and respects the system reduced-motion preference. The scroll transition takes 160 ms. No background mirroring server or new Android permission is needed by the launcher.
 
+## Status bar
+
+The top bar shows the active connection, Wi-Fi strength when available, volume or mute, date and time. The compact label truncates long network names. TV controls includes the local IPv4 address when available.
+
+If Android hides the network name, select **TV controls → Wi-Fi name** for an optional Android permission request. Android may require location services to be enabled too. Without access the header still displays Wi-Fi. The launcher does not save or upload the name or address.
+
 ## Cast screen
 
 Move right from All apps and press OK. Choose a receiver, then connect from the phone. Flutter TV opens an installed receiver and does not handle the stream itself.
@@ -18,6 +24,8 @@ Move right from All apps and press OK. Choose a receiver, then connect from the 
 - **1001 TVs** supports [iPhone](https://www.1001tvs.com/ios/) and [Android](https://www.1001tvs.com/how-to-use-screen-receiver/). Use the same Wi-Fi network and install the phone app. Choose Screen Mirroring and scan the receiver code or select the TV. The provider may charge for mirroring.
 
 Only confirm connection requests you recognize. The receiver apps control their own setup, permissions and terms. Native AirPlay and Google Cast are unverified on this firmware.
+
+The [companion app proposal](docs/phone-mirroring.md) describes a possible future receiver and Android and iOS senders.
 
 ## M4 · Android Home and TV controls
 
