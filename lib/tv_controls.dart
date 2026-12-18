@@ -17,6 +17,19 @@ class TvServices {
     );
   }
 
+  static Future<List<String>?> favorites() async {
+    try {
+      return await _channel.invokeListMethod<String>('favorites');
+    } on MissingPluginException {
+      return null;
+    } on PlatformException {
+      return null;
+    }
+  }
+
+  static Future<void> saveFavorites(List<String> ids) =>
+      _channel.invokeMethod<void>('saveFavorites', ids);
+
   static Future<bool> isHome() async {
     try {
       return await _channel.invokeMethod<bool>('isHome') ?? false;

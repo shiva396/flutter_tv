@@ -33,6 +33,19 @@ class TvServices(private val activity: Activity, messenger: BinaryMessenger) {
     init {
         channel.setMethodCallHandler { call, result ->
             when (call.method) {
+                "favorites" -> {
+                    val ids = activity.getPreferences(0).getString("favorites", null)
+                    result.success(ids?.split("\n")?.filter { it.isNotEmpty() })
+                }
+                "saveFavorites" -> {
+                    val ids = (call.arguments as? List<*>)?.filterIsInstance<String>()
+                    if (ids == null || ids.size > 5 || ids.any { '\n' in it }) {
+                        result.error("invalid_favorites", "Invalid favorite IDs", null)
+                    } else {
+                        activity.getPreferences(0).edit().putString("favorites", ids.joinToString("\n")).apply()
+                        result.success(null)
+                    }
+                }
                 "indicators" -> try {
                     result.success(indicators())
                 } catch (e: RuntimeException) {

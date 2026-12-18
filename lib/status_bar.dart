@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import 'theme.dart';
@@ -17,6 +18,7 @@ class StatusBar extends StatefulWidget {
 class _StatusBarState extends State<StatusBar> {
   late final AppLifecycleListener _lifecycle;
   Timer? _timer;
+  Timer? _volumeRefresh;
   bool _reading = false;
   DateTime _now = DateTime.now();
   Map<String, dynamic> _info = {};
@@ -24,6 +26,7 @@ class _StatusBarState extends State<StatusBar> {
   @override
   void initState() {
     super.initState();
+    HardwareKeyboard.instance.addHandler(_volumeKey);
     _lifecycle = AppLifecycleListener(onResume: _start, onInactive: _stop);
     _start();
   }
@@ -34,7 +37,24 @@ class _StatusBarState extends State<StatusBar> {
     _timer = Timer.periodic(const Duration(seconds: 5), (_) => _read());
   }
 
-  void _stop() => _timer?.cancel();
+  void _stop() {
+    _timer?.cancel();
+    _volumeRefresh?.cancel();
+  }
+
+  // Android owns the volume keys. Refresh after a burst without consuming it.
+  bool _volumeKey(KeyEvent event) {
+    if (_timer?.isActive == true &&
+        const [
+          LogicalKeyboardKey.audioVolumeUp,
+          LogicalKeyboardKey.audioVolumeDown,
+          LogicalKeyboardKey.audioVolumeMute,
+        ].contains(event.logicalKey)) {
+      _volumeRefresh?.cancel();
+      _volumeRefresh = Timer(const Duration(milliseconds: 180), _read);
+    }
+    return false;
+  }
 
   Future<void> _read() async {
     if (_reading) return;
@@ -63,6 +83,7 @@ class _StatusBarState extends State<StatusBar> {
   @override
   void dispose() {
     _stop();
+    HardwareKeyboard.instance.removeHandler(_volumeKey);
     _lifecycle.dispose();
     super.dispose();
   }
@@ -90,7 +111,8 @@ class _StatusBarState extends State<StatusBar> {
     ];
     return DefaultTextStyle(
       style: const TextStyle(
-        color: Color(0xffa8b9cf),
+        fontFamily: 'Roboto',
+        color: Color(0xffdeebfb),
         fontSize: 18,
         fontWeight: FontWeight.w500,
       ),
@@ -114,7 +136,7 @@ class _StatusBarState extends State<StatusBar> {
                 style: TextStyle(
                   color: transport == 'Offline'
                       ? const Color(0xffffb78f)
-                      : const Color(0xffa8b9cf),
+                      : const Color(0xffdeebfb),
                 ),
               ),
             ),
@@ -185,7 +207,7 @@ class _Speaker extends CustomPainter {
   final bool muted;
   @override
   void paint(Canvas canvas, Size size) {
-    final p = Paint()..color = const Color(0xffa8b9cf);
+    final p = Paint()..color = const Color(0xffdeebfb);
     canvas.drawPath(
       Path()
         ..moveTo(1, 7)

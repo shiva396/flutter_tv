@@ -36,6 +36,11 @@ void main() {
         TextOverflow.ellipsis,
       );
       expect(find.text('6%'), findsOneWidget);
+      info = {...info, 'volume': 9};
+      await tester.sendKeyEvent(LogicalKeyboardKey.audioVolumeUp);
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pumpAndSettle();
+      expect(find.text('9%'), findsOneWidget);
       info = {'network': 'Wi-Fi', 'volume': 0, 'maxVolume': 100};
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();

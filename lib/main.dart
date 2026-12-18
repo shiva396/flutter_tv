@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:lottie/lottie.dart';
 
 import 'apps.dart';
+import 'tv_icons.dart';
 import 'casting.dart';
 import 'dashboard.dart';
 import 'gallery.dart';
@@ -23,6 +24,7 @@ class FlutterTV extends StatelessWidget {
   @override
   Widget build(BuildContext context) => WidgetsApp(
     color: background,
+    textStyle: const TextStyle(fontFamily: 'Roboto', color: ink),
     debugShowCheckedModeBanner: false,
     pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
       settings: settings,
@@ -50,8 +52,27 @@ class _HomeState extends State<_Home> with WidgetsBindingObserver {
   static const _controls = AppEntry(controlsId, 'TV controls');
   bool _isHome = false;
   bool _library = false;
+  bool _editing = false;
+  List<String>? _favorites;
+  List<String> get _pins => _favorites ?? defaultFavorites(_entries);
+
+  void _toggle(String id) {
+    final next = [..._pins];
+    if (!next.remove(id)) {
+      if (next.length >= favoriteLimit) {
+        _notify('Remove a favorite first');
+        return;
+      }
+      next.add(id);
+    }
+    setState(() => _favorites = next);
+    TvServices.saveFavorites(next).catchError((Object _) {
+      if (mounted) _notify('Could not save favorites');
+    });
+  }
+
   int _homeGeneration = 0;
-  bool _belowFold = false;
+  bool _awayFromStart = false;
   static const _gallery = AppEntry(galleryId, 'Landscapes');
   final _icons = <String, Future<MemoryImage?>>{};
   final _selection = ValueNotifier<String?>(null);
@@ -101,6 +122,7 @@ class _HomeState extends State<_Home> with WidgetsBindingObserver {
     try {
       final apps = [...await widget.apps.list()];
       final isHome = await TvServices.isHome();
+      final stored = _loading ? await TvServices.favorites() : _favorites;
       if (!mounted || generation != _refreshGeneration) return;
       apps.sort((a, b) {
         if (a.tv != b.tv) return a.tv ? -1 : 1;
@@ -134,6 +156,10 @@ class _HomeState extends State<_Home> with WidgetsBindingObserver {
         _selection.value = entries.keys.first;
       }
       setState(() {
+        _favorites = stored
+            ?.where(entries.containsKey)
+            .take(favoriteLimit)
+            .toList();
         _loading = false;
         _entries = entries;
         _isHome = isHome;
@@ -155,17 +181,19 @@ class _HomeState extends State<_Home> with WidgetsBindingObserver {
   }
 
   void _showDashboard() {
-    if (_library || _belowFold) {
+    if (_library || _awayFromStart) {
       setState(() {
         _library = false;
+        _editing = false;
         _homeGeneration++;
-        _belowFold = false;
+        _awayFromStart = false;
       });
     }
   }
 
   Future<void> _open(String id) async {
-    if (id == libraryId) {
+    if (id == libraryId || id == editId) {
+      _editing = id == editId;
       _selection.value = _entries.keys.first;
       setState(() => _library = true);
       return;
@@ -224,7 +252,7 @@ class _HomeState extends State<_Home> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) => PopScope(
-    canPop: !_isHome && !_library && !_belowFold,
+    canPop: !_isHome && !_library && !_awayFromStart,
     onPopInvokedWithResult: (popped, _) {
       if (!popped) _showDashboard();
     },
@@ -264,75 +292,113 @@ class _HomeState extends State<_Home> with WidgetsBindingObserver {
         child: SizedBox(
           width: 1280,
           height: 720,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(60, 30, 60, 46),
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    const Text(
-                      'Flutter TV',
-                      style: TextStyle(
-                        color: ink,
-                        fontSize: 30,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: -1,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (!_library)
+                const RepaintBoundary(
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Image(
+                        image: AssetImage('assets/home/dusk.webp'),
+                        fit: BoxFit.cover,
+                        alignment: Alignment.center,
+                        excludeFromSemantics: true,
                       ),
-                    ),
-                    if (_library)
-                      const Text(
-                        '   /   All apps',
-                        style: TextStyle(
-                          color: Color(0xffafbed1),
-                          fontSize: 24,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    const Spacer(),
-                    if (!_library && _entries.length > 7 && _message == null)
-                      Text(
-                        _belowFold ? 'Back   •   Top' : '↓   More apps',
-                        style: const TextStyle(
-                          color: Color(0xffa8c0d6),
-                          fontSize: 20,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    if (_message != null)
-                      Flexible(
-                        child: Text(
-                          _message!,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Color(0xffffb590),
-                            fontSize: 21,
-                            fontWeight: FontWeight.w700,
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Color(0x99030a1b),
+                              Color(0x3305071c),
+                              Color(0x99051121),
+                              Color(0xf0071020),
+                            ],
+                            stops: [0, .24, .58, 1],
                           ),
                         ),
                       ),
-                    const SizedBox(width: 22),
-                    const StatusBar(),
+                    ],
+                  ),
+                ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(46, 28, 46, 32),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.live_tv_rounded,
+                          size: 38,
+                          color: mint,
+                        ),
+                        const SizedBox(width: 10),
+                        const Text(
+                          'Flutter TV',
+                          style: TextStyle(
+                            color: ink,
+                            fontSize: 30,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: -1,
+                          ),
+                        ),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.only(left: 22),
+                            child: Text(
+                              _message ??
+                                  (_library
+                                      ? (_editing
+                                            ? 'Edit favorites'
+                                            : 'All apps')
+                                      : ''),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: _message == null
+                                    ? const Color(0xffafbed1)
+                                    : const Color(0xffffb590),
+                                fontSize: 22,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 22),
+                        const SizedBox(
+                          width: 620,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerRight,
+                            child: RepaintBoundary(child: StatusBar()),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 27),
+                    Expanded(
+                      child: _library
+                          ? _appList()
+                          : Dashboard(
+                              key: ValueKey(_homeGeneration),
+                              onPosition: (away) {
+                                if (_awayFromStart != away) {
+                                  setState(() => _awayFromStart = away);
+                                }
+                              },
+                              entries: _entries,
+                              favorites: _pins,
+                              onOpen: _open,
+                              icon: _icon,
+                            ),
+                    ),
                   ],
                 ),
-                const SizedBox(height: 27),
-                Expanded(
-                  child: _library
-                      ? _appList()
-                      : Dashboard(
-                          key: ValueKey(_homeGeneration),
-                          onPosition: (below) {
-                            if (_belowFold != below) {
-                              setState(() => _belowFold = below);
-                            }
-                          },
-                          entries: _entries,
-                          onOpen: _open,
-                          icon: _icon,
-                        ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -352,9 +418,10 @@ class _HomeState extends State<_Home> with WidgetsBindingObserver {
             aspectRatio: .93,
             spacing: 18,
             onFocused: (id) => _selection.value = id,
-            onActivate: _open,
+            onActivate: _editing ? _toggle : _open,
             tileBuilder: (_, id, focused) => _AppTile(
               app: _entries[id]!,
+              pinned: _editing && _pins.contains(id),
               focused: focused,
               icon: id.startsWith('local:') ? null : _icon(id),
             ),
@@ -362,9 +429,11 @@ class _HomeState extends State<_Home> with WidgetsBindingObserver {
         ),
         Row(
           children: [
-            const Text(
-              'Back to home',
-              style: TextStyle(
+            Text(
+              _editing
+                  ? 'OK  ·  Add or remove    ${_pins.length}/5      Back  ·  Done'
+                  : 'Back to home',
+              style: const TextStyle(
                 color: ink,
                 fontSize: 21,
                 fontWeight: FontWeight.w600,
@@ -393,10 +462,12 @@ class _HomeState extends State<_Home> with WidgetsBindingObserver {
 class _AppTile extends StatelessWidget {
   const _AppTile({
     required this.app,
+    required this.pinned,
     required this.focused,
     required this.icon,
   });
   final AppEntry app;
+  final bool pinned;
   final bool focused;
   final Future<MemoryImage?>? icon;
 
@@ -446,7 +517,7 @@ class _AppTile extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10),
             child: Text(
-              app.label,
+              pinned ? '★  ${app.label}' : app.label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(

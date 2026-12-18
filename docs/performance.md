@@ -26,3 +26,11 @@ Flutter TV omits Mercury Transit from the dashboard and app library. This does n
 ### On-device samples
 
 On the hi352l, Android reported a 1,790 ms launcher start after the 0.4.5 update. Flutter TV PSS was 31,190 KiB shortly after launch, 39,908 KiB after navigating the app library and 34,294 KiB in a later sample. Mercury Transit measured 22,529 KiB PSS before removal for user 0 and was absent afterwards. These were separate snapshots under changing system load. They cannot establish a sustained memory saving or a speedup. Android gfxinfo counted just one launcher frame, so the sample cannot establish navigation smoothness.
+
+## Launcher 0.5.0 · Illustrated Home
+
+The ARMv7 release is 13,491,485 bytes. The skyline is a single 1088 × 612 WebP. The carousel paints a window of up to six local 310-pixel-high illustrations, with one translation for the row. The focus clip plays once. The header compares readings before updating and has its own repaint boundary. It stops polling when inactive.
+
+On the hi352l, launcher PSS samples were 39,442 KiB on Home, 36,350 KiB at the end of the carousel and 39,842 KiB after returning from the editor. SurfaceFlinger showed no new presentations on the Flutter surface during a ten-second idle interval with unchanged status. A separate interval across the minute boundary recorded one new presentation. These checks cover idle rendering, not a sustained frame rate.
+
+A physical display check confirmed the SSID, volume, date, time, app art and favorites. ADB directional events exercised the rail and carousel, opened Edit favorites and returned Home. Widget tests cover changing the pinned list and sending stable IDs to the Android adapter.

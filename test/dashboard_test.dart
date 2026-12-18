@@ -17,8 +17,8 @@ void main() {
         video.id: video,
       };
       final cards = shortcuts(entries);
-      expect(cards.length, 8);
-      expect(cards[3], video);
+      expect(cards.length, 4);
+      expect(cards[1], video);
       expect(cards.map((card) => card.id).toSet().length, cards.length);
       entries.remove(video.id);
       expect(shortcuts(entries), isNot(contains(video)));

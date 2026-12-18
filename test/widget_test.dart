@@ -56,36 +56,34 @@ void main() {
     expect(tile.focusNode!.hasPrimaryFocus, isTrue, reason: 'Expected $id');
   }
 
-  testWidgets('large cards remember entry column and Back closes the library', (
+  testWidgets('rail, carousel and favorite rows return focus predictably', (
     tester,
   ) async {
+    const video = 'com.google.android.youtube.tv/Play';
     final apps = FakeApps()
-      ..entries = [for (var i = 0; i < 6; i++) AppEntry('id$i', 'App $i')];
+      ..entries = [
+        const AppEntry(video, 'YouTube'),
+        const AppEntry('id', 'Weather'),
+      ];
     await tester.pumpWidget(FlutterTV(apps: apps));
     await tester.pumpAndSettle();
     focused(tester, 'local:library');
+    await press(tester, left);
+    focused(tester, 'rail:local:library');
     await press(tester, down);
-    focused(tester, 'id2');
+    focused(tester, 'rail:local:gallery');
     await press(tester, right);
-    focused(tester, 'id3');
-    await press(tester, up);
     focused(tester, 'local:library');
-    await press(tester, down);
-    focused(tester, 'id3');
     await press(tester, right);
-    focused(tester, 'local:gallery');
-    await press(tester, right);
-    focused(tester, 'id4');
-    await press(tester, up);
-    focused(tester, 'id1');
-    await press(tester, up);
-    focused(tester, 'local:controls');
+    focused(tester, video);
     await press(tester, down);
-    focused(tester, 'id1');
+    focused(tester, 'pin:id');
     await press(tester, LogicalKeyboardKey.select);
-    expect(apps.launched, ['id1']);
-    await press(tester, left);
-    await press(tester, left);
+    expect(apps.launched, ['id']);
+    await press(tester, up);
+    focused(tester, video);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
     focused(tester, 'local:library');
     await press(tester, LogicalKeyboardKey.select);
     focused(tester, 'local:controls');
@@ -94,32 +92,59 @@ void main() {
     focused(tester, 'local:library');
   });
 
-  testWidgets(
-    'dashboard scrolls to the last row, and Back returns to the top',
-    (tester) async {
-      final apps = FakeApps()
-        ..entries = [
-          for (var i = 0; i < 18; i++)
-            AppEntry('id$i', 'App ${i.toString().padLeft(2, '0')}'),
-        ];
-      await tester.pumpWidget(FlutterTV(apps: apps));
-      await tester.pumpAndSettle();
-      for (int i = 0; i < 5; i++) {
-        await press(tester, down);
+  testWidgets('carousel reveals final poster and Back resets it', (
+    tester,
+  ) async {
+    final apps = FakeApps()
+      ..entries = [
+        const AppEntry('com.google.android.youtube.tv/Play', 'YouTube'),
+        const AppEntry('org.videolan.vlc/Play', 'VLC'),
+        const AppEntry('com.android.vending/Play', 'Play Store'),
+        const AppEntry('com.phlox.tvwebbrowser/Play', 'TV Bro'),
+      ];
+    await tester.pumpWidget(FlutterTV(apps: apps));
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 7; i++) {
+      await press(tester, right);
+    }
+    focused(tester, 'local:controls');
+    expect(
+      tester.getRect(find.byKey(const ValueKey('local:controls'))).right,
+      lessThan(800),
+    );
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    focused(tester, 'local:library');
+  });
+
+  testWidgets('favorites are editable and saved by stable ID', (tester) async {
+    const channel = MethodChannel('dev.shiva.flutter_tv/services');
+    List<String>? saved;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+      call,
+    ) async {
+      if (call.method == 'favorites') return ['missing', 'id'];
+      if (call.method == 'saveFavorites') {
+        saved = List<String>.from(call.arguments as List);
       }
-      focused(tester, 'id17');
-      expect(find.text('Back   •   Top'), findsOneWidget);
-      expect(
-        tester.getRect(find.byKey(const ValueKey('id17'))).bottom,
-        lessThan(600),
-      );
-      await press(tester, LogicalKeyboardKey.select);
-      expect(apps.launched, ['id17']);
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
-      focused(tester, 'local:library');
-    },
-  );
+      return null;
+    });
+    final apps = FakeApps()..entries = [const AppEntry('id', 'Weather')];
+    await tester.pumpWidget(FlutterTV(apps: apps));
+    await tester.pumpAndSettle();
+    await press(tester, down);
+    focused(tester, 'pin:id');
+    await press(tester, right);
+    await press(tester, LogicalKeyboardKey.enter);
+    await press(tester, right);
+    await press(tester, LogicalKeyboardKey.enter);
+    expect(saved, isEmpty);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await press(tester, down);
+    focused(tester, 'pin:local:edit');
+    expect(apps.launched, isEmpty);
+  });
 
   testWidgets(
     'Cast screen routes both receiver choices to installed activities',
@@ -155,7 +180,7 @@ void main() {
     await tester.pumpWidget(FlutterTV(apps: FakeApps()));
     await tester.pumpAndSettle();
     await press(tester, right);
-    await press(tester, down);
+    await press(tester, right);
     await press(tester, LogicalKeyboardKey.select);
     await tester.pumpAndSettle();
     focused(tester, Scene.alpine);
@@ -192,7 +217,7 @@ void main() {
       await tester.pumpWidget(FlutterTV(apps: apps));
       await tester.pumpAndSettle();
       focused(tester, 'local:library');
-      expect(apps.requested.length, 9);
+      expect(apps.requested.length, 5);
       await press(tester, LogicalKeyboardKey.enter);
       focused(tester, 'local:controls');
       expect(apps.requested.length, 9);
@@ -264,12 +289,11 @@ void main() {
     expect(find.textContaining('retry'), findsOneWidget);
     apps.failList = false;
     await press(tester, LogicalKeyboardKey.select);
-    await press(tester, right);
     await press(tester, down);
     apps.failLaunch = true;
     await press(tester, LogicalKeyboardKey.select);
     expect(find.text('Could not open Settings'), findsOneWidget);
-    focused(tester, 's');
+    focused(tester, 'pin:s');
     await tester.pump(const Duration(seconds: 5));
     expect(find.text('Could not open Settings'), findsNothing);
   });
@@ -320,10 +344,10 @@ void main() {
       (_) {},
     );
     await tester.pumpAndSettle();
-    focused(tester, 'local:controls');
+    focused(tester, 'local:library');
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    focused(tester, 'local:controls');
+    focused(tester, 'local:library');
   });
 
   final activations = <String>[];
