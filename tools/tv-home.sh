@@ -35,14 +35,26 @@ if [ -z "$target" ]; then
   resolve_home
   exit
 fi
+# A user-scoped uninstall leaves the signed system package on the TV.
+# Only restore that package when the operator explicitly selects stock.
+if [ "$2" = stock ]; then
+  stock_pkg=com.vstv.mercurytransit
+  installed=$(device shell pm list packages --user 0 "$stock_pkg")
+  if ! printf '%s\n' "$installed" | grep -Fxq "package:$stock_pkg"; then
+    available=$(device shell pm list packages -s -u --user 0 "$stock_pkg")
+    if ! printf '%s\n' "$available" | grep -Fxq "package:$stock_pkg"; then
+      echo 'Mercury Transit is missing from the system image. Stopping.' >&2
+      exit 1
+    fi
+    device shell cmd package install-existing --user 0 "$stock_pkg"
+  fi
+fi
 candidates=$(device shell cmd package query-activities --components --user 0 \
   -a android.intent.action.MAIN -c android.intent.category.HOME)
-for component in com.vstv.mercurytransit/.TheActivity "$target"; do
-  if ! printf '%s\n' "$candidates" | grep -Fxq "$component"; then
-    echo "Missing HOME candidate $component. Stopping." >&2
-    exit 1
-  fi
-done
+if ! printf '%s\n' "$candidates" | grep -Fxq "$target"; then
+  echo "Missing HOME candidate $target. Stopping." >&2
+  exit 1
+fi
 device shell cmd package set-home-activity --user 0 "$target"
 actual=$(resolve_home)
 echo "Home resolves to $actual"

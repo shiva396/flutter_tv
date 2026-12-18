@@ -22,3 +22,7 @@ On Android memory pressure, drop cached icon references and parsed Lottie compos
 The dashboard records first and last cells for each item when the grid changes. Previously it searched both ends of the entire cell list for each item on each layout, including off-screen ones. The index takes two integer slots per item. The layout loop now has linear cost in the number of items. This is an algorithmic improvement. Frame time and memory savings require measurement on the TV.
 
 Flutter TV omits Mercury Transit from the dashboard and app library. This does not change Android's preferred Home or disable an OEM package. The profile script reports both the resolved Home and the foreground window to distinguish a changed preference from another app bringing the OEM menu forward. Collect these before pressing Home after startup.
+
+### On-device samples
+
+On the hi352l, Android reported a 1,790 ms launcher start after the 0.4.5 update. Flutter TV PSS was 31,190 KiB shortly after launch, 39,908 KiB after navigating the app library and 34,294 KiB in a later sample. Mercury Transit measured 22,529 KiB PSS before removal for user 0 and was absent afterwards. These were separate snapshots under changing system load. They cannot establish a sustained memory saving or a speedup. Android gfxinfo counted just one launcher frame, so the sample cannot establish navigation smoothness.

@@ -86,7 +86,7 @@ tools/tv-home.sh "$TV" status
 tools/tv-home.sh "$TV" flutter
 ```
 
-**Recovery** · To return to Mercury Transit, run `tools/tv-home.sh "$TV" stock` before uninstalling Flutter TV. The stock launcher is hidden from Flutter TV’s cards. This firmware can open the stock activity directly at startup even when Android still resolves Home to Flutter TV.
+**Recovery** · To return to Mercury Transit, run `tools/tv-home.sh "$TV" stock` before uninstalling Flutter TV. The [recovery helper](docs/m4.md#restore-the-original-home) restores Mercury Transit from the installed system image if it was removed for user 0. The [backup guide](docs/m4.md#back-up-the-stock-launcher) includes verified APK checksums. The stock launcher is hidden from Flutter TV’s cards. This firmware can open the stock activity directly at startup even when Android still resolves Home to Flutter TV.
 
 ## Mirror a phone
 
