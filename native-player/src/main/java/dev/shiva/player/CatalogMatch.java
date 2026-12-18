@@ -6,6 +6,21 @@ import java.util.regex.*;
 /** Local ranking only. The title and year are hints, never proof of playable content. */
 final class CatalogMatch {
     private CatalogMatch() {}
+
+    enum Evidence {
+        ALL("Recent checks"), PLAYED("Played on this TV"), SAMPLE("Sample checks");
+
+        final String label;
+        Evidence(String label) { this.label=label; }
+
+        boolean includes(boolean played) {
+            return this==ALL || (this==PLAYED)==played;
+        }
+    }
+
+    static boolean recentCheck(long now,long at,long failedAt) {
+        return at>0 && at<=now+300 && at>=now-7L*86400 && failedAt<at;
+    }
     private static final Pattern EXTRA = Pattern.compile(
         "\\b(trailers?|featurettes?|review|reaction|teaser|soundtrack|behind the scenes|broadway|fan edit|fan made|making of|interview|commentary)\\b");
     private static final Pattern EP = Pattern.compile(

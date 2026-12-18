@@ -138,7 +138,7 @@ final class Browse {
         long now=System.currentTimeMillis()/1000;
         read("checked.jsonl",row -> {
             long at=row.getLong("at");
-            if (at>now+300 || now-at>604800) return;
+            if (!CatalogMatch.recentCheck(now,at,0)) return;
             String id=row.getString("id");
             if (!id.matches("tt[0-9]{5,12}")) return;
             Edition edition=new Edition(row);

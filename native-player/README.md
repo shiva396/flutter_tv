@@ -2,6 +2,12 @@
 
 Binge Watch is an optional Android TV player. Flutter TV discovers it as a Leanback activity and puts it first in Quick launch. It retains the Film Room package ID and existing bookmarks.
 
+## In development · 0.16
+
+Choose **Ready** to browse Archive files checked in the past seven days. **Played on this TV** uses local playback records created after the player clock advanced with video dimensions and an audio track. **Sample checks** uses the optional imported index. **Recent checks** combines them and prefers local evidence for the same item and episode. A sample may also be available for a file played here.
+
+Opening Ready clears the category filters. Search still includes discovery results. A recent check cannot guarantee that the source is still online or that the full video will play. The player rechecks the file when opened. Back returns to Home.
+
 ## Collections
 
 The default Home carousel uses the latest checked films, or featured titles when that index is empty. Seven curated groups supply 51 searchable films. The app reads title metadata from [collections.json](src/main/res/raw/collections.json), sourced from [Cinemeta](https://v3-cinemeta.strem.io/manifest.json). Artwork requests use the title ID at images.metahub.space. The UI prefers local artwork when supplied. Genre filters include discovery titles. The Audio filter requires known audio metadata, so it excludes unverified editions. Search can also return live provider results.

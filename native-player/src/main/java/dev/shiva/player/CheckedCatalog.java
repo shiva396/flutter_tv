@@ -11,7 +11,6 @@ import org.json.*;
 /** Only public Archive file identities are cached. Never store arbitrary playback URLs. */
 final class CheckedCatalog {
     static final int PAGE = 12;
-    private static final long WEEK = 7L * 86400;
     private static final String PREFIX = "played.";
     private final SharedPreferences prefs;
     private final File directory;
@@ -49,6 +48,7 @@ final class CheckedCatalog {
             String[] parts = id.substring(3).split(":",2);
             JSONObject data = new JSONObject().put("key",parts[0]).put("title",title)
                 .put("file",file).put("episode",parts.length==2 ? parts[1] : "")
+                .put("seconds",player.getDuration()/1000)
                 .put("resolution",player.getVideoWidth()+"x"+player.getVideoHeight())
                 .put("audio",audio).put("subs",subs).put("at",System.currentTimeMillis()/1000);
             prefs.edit().putString(PREFIX+id,data.toString()).remove("failed."+id+"#"+file).apply();
@@ -71,7 +71,7 @@ final class CheckedCatalog {
         int total, movies;
     }
 
-    Page page(String query,String group,int season,int offset) {
+    Page page(String query,String group,int season,int offset,CatalogMatch.Evidence evidence) {
         Page matches = new Page();
         Set<String> seen = new HashSet<>();
         long now = System.currentTimeMillis()/1000;
@@ -79,11 +79,11 @@ final class CheckedCatalog {
         List<String> keys=new ArrayList<>(all.keySet());
         Collections.sort(keys);
         for (String key : keys) {
-            if (key.startsWith(PREFIX))
+            if (evidence.includes(true) && key.startsWith(PREFIX))
                 add(String.valueOf(all.get(key)),true,query,now,seen,matches,offset,group,season);
             if (Thread.currentThread().isInterrupted()) return matches;
         }
-        if (directory==null) return matches;
+        if (!evidence.includes(false) || directory==null) return matches;
         File index = new File(directory,"checked.jsonl");
         if (index.length()>4194304) return matches;
         try (BufferedReader input = new BufferedReader(new InputStreamReader(new FileInputStream(index),"UTF-8"))) {
@@ -99,13 +99,15 @@ final class CheckedCatalog {
         try {
             JSONObject row = new JSONObject(line);
             long at = row.getLong("at");
-            if (at>now+300 || now-at>WEEK) return;
+            JSONArray audio=row.optJSONArray("audio");
+            if (audio==null || audio.length()==0) return;
             String key=row.getString("key"), file=row.getString("file"), ep=row.optString("episode","");
             String title=row.getString("title");
             if (!title.toUpperCase(Locale.ROOT).contains(query.toUpperCase(Locale.ROOT)) ||
                 !CatalogMatch.checkedFile(key,file,ep)) return;
             String id="ia-"+key+(ep.isEmpty() ? "" : ":"+ep);
-            if (prefs.getLong("failed."+id+"#"+file,0)>=at || !seen.add(id)) return;
+            long failedAt=prefs.getLong("failed."+id+"#"+file,0);
+            if (!CatalogMatch.recentCheck(now,at,failedAt) || !seen.add(id)) return;
             if (ep.isEmpty()) {
                 matches.movies++;
                 if (group!=null && !group.isEmpty()) return;

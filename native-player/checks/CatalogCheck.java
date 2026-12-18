@@ -1,6 +1,17 @@
 package dev.shiva.player;
 public class CatalogCheck {
     public static void main(String[] args) {
+        long now=2000000;
+        assert CatalogMatch.recentCheck(now,now-604800,0);
+        assert !CatalogMatch.recentCheck(now,now-604801,0);
+        assert !CatalogMatch.recentCheck(now,now+301,0);
+        assert !CatalogMatch.recentCheck(now,now,now);
+        assert CatalogMatch.recentCheck(now,now,now-1);
+        for(boolean played:new boolean[]{true,false}) {
+            assert CatalogMatch.Evidence.ALL.includes(played);
+            assert CatalogMatch.Evidence.PLAYED.includes(played)==played;
+            assert CatalogMatch.Evidence.SAMPLE.includes(played)!=played;
+        }
         assert CatalogMatch.rank("Vikram","Vikram. Vedha. 2017","2022") < 0;
         assert CatalogMatch.rank("Home Alone","Home Alone 2","1990") < 0;
         assert CatalogMatch.rank("Home Alone","Home Alone (1990) Featurettes","1990") < 0;

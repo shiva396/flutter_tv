@@ -25,6 +25,8 @@ final class Shelf {
     private final Map<String,List<ImageView>> pending = new HashMap<>();
     private final List<OpenFilms> library = new ArrayList<>();
     private String query = "";
+    private CatalogMatch.Evidence evidence=CatalogMatch.Evidence.ALL;
+    private final TextView readyFilter;
     private int page = 1, searchId;
     private volatile boolean closed;
     private final ExecutorService discovery = Executors.newFixedThreadPool(2);
@@ -68,11 +70,13 @@ final class Shelf {
         series=button("Series",()->filterType("Series"));
         genres=button("Genres  ▾",()->filterBy(true));
         language=button("Audio  ▾",()->filterBy(false));
+        readyFilter=button("Ready  ▾",this::readyMenu);
+        readyFilter.setContentDescription("Ready to watch");
         search=button("",this::keyboard);
         search.setContentDescription("Search");
         search.setPadding(px(12),0,px(12),0);
         search.setCompoundDrawablesWithIntrinsicBounds(R.drawable.search,0,0,0);
-        for (TextView item:new TextView[]{movies,series,genres,language,search,button("My list",this::myList)}) nav.addView(item);
+        for (TextView item:new TextView[]{movies,series,genres,language,readyFilter,search,button("My list",this::myList)}) nav.addView(item);
         root.addView(nav,-1,px(76));
         body=column();
         root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
@@ -686,6 +690,21 @@ final class Shelf {
         return true;
     }
 
+    private void readyMenu() {
+        CatalogMatch.Evidence[] modes=CatalogMatch.Evidence.values();
+        List<String> labels=new ArrayList<>();
+        for(CatalogMatch.Evidence mode:modes)labels.add(mode.label);
+        ChoicePanel.show(readyFilter,false,"Ready to watch",labels,evidence.ordinal(),i->{
+            evidence=modes[i];
+            type=genre=audio="";
+            movies.setText("Movies");
+            series.setText("Series");
+            genres.setText("Genres  ▾");
+            language.setText("Audio  ▾");
+            checkedPage("",null,0,0);
+        },()->{});
+    }
+
     private void chooseGroup(CheckedCatalog.Page data,String term) {
         List<String> names=new ArrayList<>();
         List<Runnable> actions=new ArrayList<>();
@@ -718,22 +737,28 @@ final class Shelf {
     private void checkedPage(String term,String group,int season,int offset) {
         query = "";
         rowsClear();
-        heading.setText("Checked files");
+        heading.setText(evidence.label);
         summary.setText("Loading recent checks…");
         checkedResults(term,group,season,offset,++searchId,true);
     }
 
     private void checkedResults(String term,String group,int season,int offset,int token,boolean standalone) {
+        CatalogMatch.Evidence mode=evidence;
         lookups.add(discovery.submit(() -> {
-            CheckedCatalog.Page data=host.checked.page(term,group,season,offset);
+            CheckedCatalog.Page data=host.checked.page(term,group,season,offset,mode);
             host.runOnUiThread(() -> {
                 if (closed || token!=searchId) return;
                 if (data.cards.isEmpty()) {
-                    if (standalone) summary.setText("No recent files here. Try Search or reopen Checked.");
+                    if (standalone) {
+                        summary.setText(mode==CatalogMatch.Evidence.PLAYED?
+                            "No Archive videos played here in the last seven days.":
+                            "No matching checks in the last seven days.");
+                        hint.setText("Use Search to find a movie or series.");
+                    }
                     return;
                 }
                 int count=data.cards.size();
-                String label=group==null ? "Checked" : group.isEmpty() ? "Movies" : group+"   /   Season "+season;
+                String label=group==null ? mode.label : group.isEmpty() ? "Movies" : group+"   /   Season "+season;
                 row(label+"    ·    "+(offset+1)+"–"+(offset+count)+" of "+data.total,data.cards,
                     rows.getChildCount()==0);
                 LinearLayout pages=new LinearLayout(host);
@@ -750,6 +775,7 @@ final class Shelf {
 
     void search(String title, int number) {
         if (title.isEmpty()) {host.home();return;}
+        evidence=CatalogMatch.Evidence.ALL;
         query = title;
         page = number;
         int token = ++searchId;
