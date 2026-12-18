@@ -2,6 +2,7 @@ package dev.shiva.flutter_tv
 
 import android.Manifest
 import android.app.Activity
+import android.app.ActivityManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.AudioManager
@@ -117,7 +118,11 @@ class TvServices(private val activity: Activity, messenger: BinaryMessenger) {
         }
         val permission = if (Build.VERSION.SDK_INT <= 28)
             Manifest.permission.ACCESS_COARSE_LOCATION else Manifest.permission.ACCESS_FINE_LOCATION
+        val memory = ActivityManager.MemoryInfo()
+        activity.getSystemService(ActivityManager::class.java)?.getMemoryInfo(memory)
         return mapOf(
+            "ramTotal" to memory.totalMem / 1048576,
+            "ramUsed" to (memory.totalMem - memory.availMem).coerceAtLeast(0L) / 1048576,
             "network" to transport,
             "ssid" to ssid,
             "askName" to (transport == "Wi-Fi" && ssid == null &&

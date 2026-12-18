@@ -18,14 +18,15 @@ void main() {
       };
       final cards = shortcuts(entries);
       expect(cards.length, 4);
-      expect(cards[1], video);
+      expect(cards.first, video);
+      expect(cards.last.id, libraryId);
       expect(cards.map((card) => card.id).toSet().length, cards.length);
       entries.remove(video.id);
       expect(shortcuts(entries), isNot(contains(video)));
       expect(
         shortcuts({controlsId: controls, galleryId: gallery})
             .map((app) => app.id),
-        [libraryId, controlsId, galleryId],
+        [controlsId, galleryId, libraryId],
       );
     },
   );

@@ -2,10 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:lottie/lottie.dart';
 
 import 'apps.dart';
-import 'tv_icons.dart';
 import 'casting.dart';
 import 'dashboard.dart';
 import 'gallery.dart';
@@ -108,10 +106,8 @@ class _HomeState extends State<_Home> with WidgetsBindingObserver {
 
   @override
   void didHaveMemoryPressure() {
-    // Flutter clears decoded images. Release the encoded bytes and parsed
-    // animations we own without forcing a collection or rebuilding the grid.
+    // Flutter clears decoded images. Release the encoded bytes we own without forcing a collection or rebuilding the grid.
     _icons.clear();
-    Lottie.cache.clear();
   }
 
   int _refreshGeneration = 0;
@@ -296,46 +292,42 @@ class _HomeState extends State<_Home> with WidgetsBindingObserver {
             fit: StackFit.expand,
             children: [
               if (!_library)
-                const RepaintBoundary(
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      Image(
-                        image: AssetImage('assets/home/dusk.webp'),
-                        fit: BoxFit.cover,
-                        alignment: Alignment.center,
-                        excludeFromSemantics: true,
-                      ),
-                      DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              Color(0x99030a1b),
-                              Color(0x3305071c),
-                              Color(0x99051121),
-                              Color(0xf0071020),
-                            ],
-                            stops: [0, .24, .58, 1],
-                          ),
-                        ),
-                      ),
-                    ],
+                const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topRight,
+                      end: Alignment.bottomLeft,
+                      colors: [Color(0xff063427), paper, Color(0xff061e17)],
+                    ),
                   ),
                 ),
+              if (!_library)
+                Positioned.fill(
+                  left: 34,
+                  top: 17,
+                  right: 34,
+                  bottom: 23,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      border: Border.all(color: const Color(0xff2f4840)),
+                    ),
+                  ),
+                ),
+              if (!_library)
+                const Positioned(
+                  left: 34,
+                  top: 90,
+                  right: 34,
+                  height: 1,
+                  child: ColoredBox(color: Color(0xff2f4840)),
+                ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(46, 28, 46, 32),
+                padding: const EdgeInsets.fromLTRB(46, 32, 46, 32),
                 child: Column(
                   children: [
                     Row(
                       children: [
-                        const Icon(
-                          Icons.live_tv_rounded,
-                          size: 38,
-                          color: mint,
-                        ),
-                        const SizedBox(width: 10),
+                        const SizedBox(width: 12),
                         const Text(
                           'Flutter TV',
                           style: TextStyle(
@@ -369,7 +361,7 @@ class _HomeState extends State<_Home> with WidgetsBindingObserver {
                         ),
                         const SizedBox(width: 22),
                         const SizedBox(
-                          width: 620,
+                          width: 740,
                           child: FittedBox(
                             fit: BoxFit.scaleDown,
                             alignment: Alignment.centerRight,
@@ -378,7 +370,7 @@ class _HomeState extends State<_Home> with WidgetsBindingObserver {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 27),
+                    const SizedBox(height: 23),
                     Expanded(
                       child: _library
                           ? _appList()
@@ -386,13 +378,17 @@ class _HomeState extends State<_Home> with WidgetsBindingObserver {
                               key: ValueKey(_homeGeneration),
                               onPosition: (away) {
                                 if (_awayFromStart != away) {
-                                  setState(() => _awayFromStart = away);
+                                  if (_isHome) {
+                                    _awayFromStart = away;
+                                  } else {
+                                    setState(() => _awayFromStart = away);
+                                  }
                                 }
                               },
                               entries: _entries,
                               favorites: _pins,
-                              onOpen: _open,
                               icon: _icon,
+                              onOpen: _open,
                             ),
                     ),
                   ],

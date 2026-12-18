@@ -13,34 +13,32 @@
 
 A lightweight Android TV launcher built with Flutter. Browse installed apps, open a screen receiver and check the network from the couch. Android keeps running the TV’s drivers, system services and apps.
 
-**0.5.0 · Development build** &nbsp; / &nbsp; **ARMv7 · 720p** &nbsp; / &nbsp; **Sonivision hi352l · Android 9**
+**0.6.3 · Development build** &nbsp; / &nbsp; **ARMv7 · 720p** &nbsp; / &nbsp; **Sonivision hi352l · Android 9**
+
+## Binge Watch
+
+[Build the optional native player](native-player/README.md) to put **Binge Watch** first in Quick launch. Search across open films, browse classics and resume playback from the couch. The player runs separately from Flutter TV so the launcher does not load a video engine.
 
 ## Use the remote
 
-Start on **All apps**. Move right through illustrated shortcuts for installed apps and TV features. Pause on a card and its icon animates once. Move left from the first card to reach the shortcut rail.
+Home starts on the first available shortcut. **All apps** is at the far right of Quick launch and at the top of the left rail. The focused card grows and has a mint outline. Move left from the first card to reach the shortcut rail.
 
 **My favorites** holds up to five shortcuts. Select the pencil to edit the row. Press OK on an app to add or remove it, then Back to finish. Stars identify pinned apps in the editor. The TV stores your choices locally.
 
 | Button | Action |
 | --- | --- |
-| **D-pad** | Left and Right move between posters. Down opens the favorites row. Up returns to your last poster. |
+| **D-pad** | Left and Right move between cards. Down opens the favorites row. Up returns to your last card. |
 | **OK** | Open the focused app or control. Hold without launching twice. |
-| **Back** | Return to All apps from the carousel, favorites or app library. |
+| **Back** | Return to the first shortcut from the carousel, favorites or app library. |
 | **Home** | Return to the dashboard when Flutter TV is the preferred launcher. |
 
-**TV controls** opens Android settings and shows network details, volume, the current Home app and available inputs. The header shows Wi-Fi strength, sound, date and time. To display a hidden network name, choose **TV controls → Wi-Fi name**. Android may also require location services. The launcher does not save or upload network names or addresses.
+**TV controls** opens Android settings and shows network details, volume, the current Home app and available inputs. The header shows system RAM used and total in MiB, Wi-Fi strength, sound, date and time. To display a hidden network name, choose **TV controls → Wi-Fi name**. Android may also require location services. The launcher does not save or upload network names or addresses.
 
 ## Designed for a small memory budget
 
-Android reports **474.5 MiB of RAM** on the test TV. The dashboard uses a static [dusk skyline](assets/home/dusk.webp) and loads only nearby illustrations. Only the focused card plays a [local animation](assets/motion), after a 230 ms pause. Reduced motion skips it.
+Android reports **474.5 MiB of RAM** on the test TV. The dashboard uses a dark green gradient, built-in symbols and small icons supplied by Android. Favorites use text labels. The launcher bundles no wallpaper, poster images or animation files.
 
-| Measurement on the hi352l | Observed on 0.5.0 |
-| --- | ---: |
-| Release APK | 13.5 MB |
-| Launcher memory, sampled PSS | 35.5–38.9 MiB |
-| New frames over ten idle seconds | 0 |
-
-These are [single-device observations](docs/performance.md#launcher-050--illustrated-home) with unchanged status. The clock and network indicators update independently of the artwork. See the [measurement guide](docs/performance.md) to compare releases.
+The 0.6.3 ARMv7 APK is 12.06 MB. [On-device samples](docs/performance.md#launcher-061) varied with system load. See the [measurement guide](docs/performance.md) to compare releases.
 
 ## Build on macOS
 

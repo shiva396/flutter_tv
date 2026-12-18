@@ -90,6 +90,8 @@ class _StatusBarState extends State<StatusBar> {
 
   @override
   Widget build(BuildContext context) {
+    final total = _info['ramTotal'] as int? ?? 0;
+    final used = _info['ramUsed'] as int?;
     final transport = _info['network'];
     final volume = _info['volume'] as int?;
     final maxVolume = _info['maxVolume'] as int?;
@@ -119,6 +121,13 @@ class _StatusBarState extends State<StatusBar> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (total > 0 && used != null) ...[
+            Text(
+              'RAM  $used / $total MiB',
+              style: const TextStyle(color: mint),
+            ),
+            const SizedBox(width: 24),
+          ],
           if (transport != null) ...[
             if (transport == 'Wi-Fi') ...[
               CustomPaint(

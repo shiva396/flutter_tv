@@ -5,12 +5,11 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/widgets.dart';
 
 import 'apps.dart';
-import 'card_motion.dart';
 import 'casting.dart';
 import 'theme.dart';
 import 'tv_icons.dart';
 
-const paper = Color(0xff080f1d);
+const paper = Color(0xff020e0b);
 const ink = Color(0xfff6f8ff);
 const libraryId = 'local:library';
 const controlsId = 'local:controls';
@@ -18,43 +17,44 @@ const galleryId = 'local:gallery';
 const editId = 'local:edit';
 const favoriteLimit = 5;
 
-enum _Art {
-  library(Icons.apps_rounded, 0xff47c9e1, 0xff075587, 'library'),
-  video(Icons.smart_display_rounded, 0xffffc058, 0xffa94e08, 'play'),
-  media(Icons.headphones_rounded, 0xffff7948, 0xffb32c10, 'play'),
-  scenery(Icons.landscape_rounded, 0xffcf9be8, 0xff6834a3, 'sun'),
-  cast(Icons.cast_rounded, 0xff2bdeb9, 0xff006e69, 'cast'),
-  store(Icons.shopping_bag_rounded, 0xffac6af7, 0xff512772, 'open'),
-  browser(Icons.public_rounded, 0xff6299fc, 0xff183b98, 'open'),
-  controls(Icons.settings_rounded, 0xff7fa6cb, 0xff2e445f, 'controls');
+enum _ShortcutStyle {
+  movies(Icons.movie_rounded, 0xffff394d),
+  library(Icons.apps_rounded, 0xff46efac),
+  video(Icons.smart_display_rounded, 0xffff4646),
+  media(Icons.headphones_rounded, 0xffff7948),
+  scenery(Icons.landscape_rounded, 0xffcf9be8),
+  cast(Icons.cast_rounded, 0xff2bdeb9),
+  store(Icons.shopping_bag_rounded, 0xffac6af7),
+  browser(Icons.public_rounded, 0xff6299fc),
+  controls(Icons.settings_rounded, 0xff7fa6cb);
 
-  const _Art(this.icon, this.top, this.base, this.motion);
+  const _ShortcutStyle(this.icon, this.accent);
   final IconData icon;
-  final int top, base;
-  final String motion;
+  final int accent;
 }
 
 const _packages = {
-  'com.google.android.youtube.tv': _Art.video,
-  'org.videolan.vlc': _Art.media,
-  'com.phlox.tvwebbrowser': _Art.browser,
-  'com.android.vending': _Art.store,
-  'com.netflix.mediaclient': _Art.video,
-  'com.amazon.amazonvideo.livingroom': _Art.video,
-  'com.spotify.tv.android': _Art.media,
-  'com.android.browser': _Art.browser,
+  'dev.shiva.player': _ShortcutStyle.movies,
+  'com.google.android.youtube.tv': _ShortcutStyle.video,
+  'org.videolan.vlc': _ShortcutStyle.media,
+  'com.phlox.tvwebbrowser': _ShortcutStyle.browser,
+  'com.android.vending': _ShortcutStyle.store,
+  'com.netflix.mediaclient': _ShortcutStyle.video,
+  'com.amazon.amazonvideo.livingroom': _ShortcutStyle.video,
+  'com.spotify.tv.android': _ShortcutStyle.media,
+  'com.android.browser': _ShortcutStyle.browser,
 };
 
-_Art _art(String id) => switch (id) {
-  libraryId => _Art.library,
-  galleryId => _Art.scenery,
-  controlsId => _Art.controls,
-  castId => _Art.cast,
+_ShortcutStyle _art(String id) => switch (id) {
+  libraryId => _ShortcutStyle.library,
+  galleryId => _ShortcutStyle.scenery,
+  controlsId => _ShortcutStyle.controls,
+  castId => _ShortcutStyle.cast,
   _ => _packages[id.split('/').first]!,
 };
 
 List<AppEntry> shortcuts(Map<String, AppEntry> entries) {
-  final picks = <_Art, AppEntry>{};
+  final picks = <_ShortcutStyle, AppEntry>{};
   for (final package in _packages.keys) {
     final entry = entries.values
         .where((e) => e.id.startsWith('$package/'))
@@ -62,16 +62,17 @@ List<AppEntry> shortcuts(Map<String, AppEntry> entries) {
     if (entry != null) picks.putIfAbsent(_packages[package]!, () => entry);
   }
   return [
-    const AppEntry(libraryId, 'All apps'),
-    ?picks[_Art.video],
-    ?picks[_Art.media],
+    ?picks[_ShortcutStyle.movies],
+    ?picks[_ShortcutStyle.video],
+    ?picks[_ShortcutStyle.media],
     if (receivers(entries.values).isNotEmpty)
       const AppEntry(castId, 'Cast screen'),
     if (picks.isEmpty) entries[controlsId]!,
     entries[galleryId]!,
-    ?picks[_Art.browser],
-    ?picks[_Art.store],
+    ?picks[_ShortcutStyle.browser],
+    ?picks[_ShortcutStyle.store],
     if (picks.isNotEmpty) entries[controlsId]!,
+    const AppEntry(libraryId, 'All apps'),
   ];
 }
 
@@ -105,7 +106,7 @@ class _DashboardState extends State<Dashboard> {
   final _nodes = <String, FocusNode>{};
   late List<AppEntry> cards, rail, pins;
   int _first = 0;
-  String _lastCard = libraryId;
+  final _selected = ValueNotifier<String>('');
   Duration? _lastMove;
 
   @override
@@ -147,13 +148,16 @@ class _DashboardState extends State<Dashboard> {
     for (final key in ids) {
       _nodes.putIfAbsent(key, () => FocusNode(debugLabel: key));
     }
-    if (!ids.contains(_lastCard) || lost) _lastCard = libraryId;
-    _first = math.max(0, cards.indexWhere((e) => e.id == _lastCard) - 3);
-    if (lost) _nodes[libraryId]!.requestFocus();
+    if (!ids.contains(_selected.value) || lost) {
+      _selected.value = cards.first.id;
+    }
+    _first = math.max(0, cards.indexWhere((e) => e.id == _selected.value) - 3);
+    if (lost) _nodes[cards.first.id]!.requestFocus();
   }
 
   @override
   void dispose() {
+    _selected.dispose();
     for (final n in _nodes.values) {
       n.dispose();
     }
@@ -193,7 +197,7 @@ class _DashboardState extends State<Dashboard> {
     _lastMove = event.timeStamp;
     if (row == 0) {
       if (dx == 1) {
-        _nodes[_lastCard]!.requestFocus();
+        _nodes[_selected.value]!.requestFocus();
       } else if (dy != 0) {
         _nodes['rail:${rail[(i + dy).clamp(0, rail.length - 1)].id}']!
             .requestFocus();
@@ -204,7 +208,7 @@ class _DashboardState extends State<Dashboard> {
       _nodes['pin:${pins[math.min(i - _first, pins.length - 1)].id}']!
           .requestFocus();
     } else if (row == 2 && dy == -1) {
-      _nodes[_lastCard]!.requestFocus();
+      _nodes[_selected.value]!.requestFocus();
     } else if (dx != 0) {
       final next = list[(i + dx).clamp(0, list.length - 1)].id;
       _nodes[row == 1 ? next : 'pin:$next']!.requestFocus();
@@ -226,16 +230,16 @@ class _DashboardState extends State<Dashboard> {
     return Focus(
       key: ValueKey(id),
       focusNode: _nodes[id],
-      autofocus: id == libraryId,
+      autofocus: id == cards.first.id,
       onKeyEvent: (_, event) => _key(row, index, event),
       onFocusChange: (active) {
         if (!active) return;
         if (row == 1) {
-          _lastCard = id;
+          _selected.value = id;
           final first = _first.clamp(math.max(0, index - 3), index).toInt();
           if (first != _first) setState(() => _first = first);
         }
-        widget.onPosition(id != libraryId);
+        widget.onPosition(id != cards.first.id);
       },
       child: Builder(
         builder: (context) => Semantics(
@@ -250,16 +254,13 @@ class _DashboardState extends State<Dashboard> {
 
   @override
   Widget build(BuildContext context) {
-    final duration = MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : const Duration(milliseconds: 165);
     return Stack(
       children: [
         Positioned(
           left: 0,
-          top: 91,
+          top: 74,
           width: 66,
-          height: 304,
+          height: 276,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
@@ -272,13 +273,13 @@ class _DashboardState extends State<Dashboard> {
                     width: 55,
                     height: 55,
                     decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: active ? mint : const Color(0x65071223),
+                      border: active ? Border.all(color: ink) : null,
+                      color: active ? mint : const Color(0x00000000),
                     ),
                     child: Icon(
                       _art(e.id).icon,
                       size: 29,
-                      color: active ? paper : ink,
+                      color: active ? paper : const Color(0xff97afa7),
                     ),
                   ),
                 ),
@@ -288,61 +289,70 @@ class _DashboardState extends State<Dashboard> {
         Positioned(
           left: 80,
           right: 0,
-          top: 0,
-          height: 401,
-          child: ClipRect(
-            child: TweenAnimationBuilder<double>(
-              duration: duration,
-              curve: Curves.easeOutCubic,
-              tween: Tween(end: _first * 263.0),
-              builder: (_, offset, child) =>
-                  Transform.translate(offset: Offset(-offset, 0), child: child),
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  for (final (i, e) in cards.indexed)
-                    Positioned(
-                      key: ValueKey('card:${e.id}'),
-                      left: 10 + i * 263.0,
-                      top: 0,
-                      width: 241,
-                      height: 396,
-                      child: _target(
-                        1,
-                        i,
-                        e,
-                        (active) => i < _first - 1 || i > _first + 4
-                            ? const SizedBox.shrink()
-                            : _Poster(e, active),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        Positioned(
-          left: 90,
-          top: 429,
-          child: Row(
+          top: 62,
+          height: 302,
+          child: Stack(
             children: [
-              const Icon(Icons.star_rounded, color: mint, size: 25),
-              const SizedBox(width: 9),
-              const Text(
-                'My favorites',
-                style: TextStyle(
-                  fontSize: 24,
-                  color: ink,
-                  fontWeight: FontWeight.w700,
+              for (final (i, e) in cards.indexed)
+                Positioned(
+                  key: ValueKey('card:${e.id}'),
+                  left: 10 + (i - _first) * 263.0,
+                  width: 250,
+                  height: 302,
+                  child: _target(
+                    1,
+                    i,
+                    e,
+                    (active) => i < _first || i > _first + 4
+                        ? const SizedBox.shrink()
+                        : _Shortcut(
+                            e,
+                            active,
+                            image: e.id.startsWith('local:')
+                                ? null
+                                : widget.icon(e.id),
+                          ),
+                  ),
                 ),
-              ),
             ],
           ),
         ),
+        const Positioned(
+          top: 0,
+          bottom: 0,
+          left: 67,
+          width: 1,
+          child: ColoredBox(color: _line),
+        ),
+        const Positioned(left: 90, top: 19, child: _Heading('Quick launch')),
+        Positioned(
+          left: 90,
+          top: 376,
+          right: 0,
+          height: 3,
+          child: ValueListenableBuilder<String>(
+            valueListenable: _selected,
+            builder: (_, selected, _) => Row(
+              children: [
+                for (final e in cards)
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: ColoredBox(
+                        color: e.id == selected ? mint : _line,
+                        child: const SizedBox.expand(),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        const Positioned(left: 90, top: 408, child: _Heading('My favorites')),
         Positioned(
           left: 90,
           right: 0,
-          top: 476,
+          top: 453,
           height: 94,
           child: Row(
             children: [
@@ -354,11 +364,7 @@ class _DashboardState extends State<Dashboard> {
                     2,
                     i,
                     e,
-                    (active) => _Favorite(
-                      e,
-                      active,
-                      e.id.startsWith('local:') ? null : widget.icon(e.id),
-                    ),
+                    (active) => _Shortcut(e, active, compact: true),
                   ),
                 ),
               ],
@@ -370,172 +376,139 @@ class _DashboardState extends State<Dashboard> {
   }
 }
 
-class _Poster extends StatelessWidget {
-  const _Poster(this.entry, this.focused);
-  final AppEntry entry;
-  final bool focused;
+const _line = Color(0xff2f4840);
 
+class _Heading extends StatelessWidget {
+  const _Heading(this.label);
+  final String label;
   @override
-  Widget build(BuildContext context) {
-    final art = _art(entry.id);
-    final base = Color(art.base);
-    const radius = BorderRadius.all(Radius.circular(19));
-    final symbol = Icon(art.icon, size: 30, color: ink);
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Positioned.fill(
-          top: 82,
-          bottom: 9,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: radius,
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color(art.top), base],
-              ),
-              boxShadow: focused
-                  ? const [
-                      BoxShadow(color: mint, spreadRadius: 6),
-                      BoxShadow(color: paper, spreadRadius: 2),
-                    ]
-                  : null,
-            ),
-          ),
-        ),
-        Positioned(
-          left: 0,
-          right: 0,
-          top: focused ? 16 : 28,
-          bottom: 9,
-          child: ClipRRect(
-            borderRadius: radius,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                Align(
-                  alignment: Alignment.topCenter,
-                  child: Image.asset(
-                    'assets/home/${art.name}.webp',
-                    width: 241,
-                    height: 264,
-                    fit: art == _Art.scenery ? BoxFit.cover : BoxFit.fill,
-                    alignment: Alignment.topCenter,
-                    filterQuality: FilterQuality.low,
-                    excludeFromSemantics: true,
-                  ),
-                ),
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        base.withAlpha(0),
-                        base.withAlpha(175),
-                        base,
-                        Color.lerp(base, paper, .34)!,
-                      ],
-                      stops: const [.41, .62, .71, 1],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        Positioned(
-          left: 16,
-          right: 12,
-          bottom: 30,
-          child: Row(
-            children: [
-              SizedBox.square(
-                dimension: 32,
-                child: focused
-                    ? CardMotion(art.motion, placeholder: symbol)
-                    : symbol,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  entry.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 24,
-                    color: ink,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _Favorite extends StatelessWidget {
-  const _Favorite(this.app, this.active, this.image);
-  final AppEntry app;
-  final bool active;
-  final Future<MemoryImage?>? image;
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 87,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        color: active ? const Color(0xff204555) : const Color(0xe51b2a42),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: active ? mint : const Color(0x35ffffff),
-          width: active ? 4 : 1,
+  Widget build(BuildContext context) => Row(
+    children: [
+      const SizedBox(width: 7, height: 7, child: ColoredBox(color: mint)),
+      const SizedBox(width: 11),
+      Text(
+        label.toUpperCase(),
+        style: const TextStyle(
+          color: Color(0xffcee5db),
+          fontSize: 18,
+          letterSpacing: 2.3,
+          fontWeight: FontWeight.w600,
         ),
       ),
-      child: app.id == editId
-          ? const Icon(Icons.edit_rounded, color: ink, size: 28)
-          : Row(
-              children: [
-                SizedBox.square(
-                  dimension: 42,
-                  child: image == null
-                      ? Icon(_art(app.id).icon, color: mint, size: 32)
-                      : FutureBuilder(
-                          future: image,
-                          builder: (_, s) {
-                            const fallback = Icon(
-                              Icons.apps_rounded,
-                              size: 32,
-                              color: mint,
-                            );
-                            return s.data == null
-                                ? fallback
-                                : Image(
-                                    image: s.data!,
-                                    errorBuilder: (_, _, _) => fallback,
-                                  );
-                          },
-                        ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    app.label,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 19,
-                      fontWeight: FontWeight.w600,
-                      color: ink,
+    ],
+  );
+}
+
+class _Shortcut extends StatelessWidget {
+  const _Shortcut(this.entry, this.focused, {this.compact = false, this.image});
+  final AppEntry entry;
+  final bool focused, compact;
+  final Future<MemoryImage?>? image;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = Text(
+      entry.label,
+      maxLines: compact ? 2 : 1,
+      textAlign: TextAlign.center,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        color: compact && focused ? paper : ink,
+        fontSize: compact ? 20 : 26,
+        fontWeight: FontWeight.w600,
+      ),
+    );
+    if (compact) {
+      return Container(
+        alignment: Alignment.center,
+        padding: const EdgeInsets.all(5),
+        decoration: BoxDecoration(
+          color: focused ? mint : const Color(0xff10211d),
+          border: Border.all(color: focused ? ink : _line),
+        ),
+        child: entry.id == editId
+            ? Icon(Icons.edit_outlined, size: 27, color: focused ? paper : mint)
+            : label,
+      );
+    }
+    final art = _art(entry.id);
+    final accent = Color(art.accent);
+    final symbol = Icon(art.icon, color: accent, size: focused ? 126 : 106);
+    return Padding(
+      padding: focused
+          ? EdgeInsets.zero
+          : const EdgeInsets.symmetric(horizontal: 6, vertical: 17),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Color.alphaBlend(accent.withAlpha(focused ? 135 : 90), paper),
+              const Color(0xff061210),
+            ],
+          ),
+        ),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Align(
+              alignment: const Alignment(0, -.34),
+              child: image == null
+                  ? symbol
+                  : FutureBuilder<MemoryImage?>(
+                      future: image,
+                      builder: (_, snapshot) {
+                        final icon = snapshot.data;
+                        final size = focused ? 152.0 : 130.0;
+                        return icon == null
+                            ? symbol
+                            : Image(
+                                image: icon,
+                                width: size,
+                                height: size,
+                                filterQuality: FilterQuality.low,
+                                errorBuilder: (_, _, _) => symbol,
+                              );
+                      },
                     ),
-                  ),
-                ),
-              ],
             ),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                border: Border.all(
+                  color: focused ? mint : _line,
+                  width: focused ? 3 : 1,
+                ),
+                gradient: const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Color(0x00000202),
+                    Color(0x00000202),
+                    Color(0xed000404),
+                    Color(0xff000303),
+                  ],
+                  stops: [0, .38, .78, 1],
+                ),
+              ),
+            ),
+            Positioned(
+              left: 10,
+              right: 10,
+              bottom: focused ? 40 : 25,
+              child: label,
+            ),
+            if (focused)
+              const Positioned(
+                bottom: 16,
+                left: 103,
+                right: 103,
+                height: 3,
+                child: ColoredBox(color: mint),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }

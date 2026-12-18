@@ -8,7 +8,7 @@ During sign-in the TV reached 4,680 KiB available with swap full. Android report
 
 ## Launcher 0.4.4
 
-On Android memory pressure, drop cached icon references and parsed Lottie compositions. On resume, prune removed applications and skip unchanged dashboard rebuilds. Retain automatic collection. There is no evidence that a forced collection in the launcher could reclaim the browser's working set.
+On Android memory pressure, drop cached icon references. On resume, prune removed applications and skip unchanged dashboard rebuilds. Retain automatic collection. There is no evidence that a forced collection in the launcher could reclaim the browser's working set.
 
 ## Comparing releases
 
@@ -34,3 +34,23 @@ The ARMv7 release is 13,491,485 bytes. The skyline is a single 1088 × 612 WebP.
 On the hi352l, launcher PSS samples were 39,442 KiB on Home, 36,350 KiB at the end of the carousel and 39,842 KiB after returning from the editor. SurfaceFlinger showed no new presentations on the Flutter surface during a ten-second idle interval with unchanged status. A separate interval across the minute boundary recorded one new presentation. These checks cover idle rendering, not a sustained frame rate.
 
 A physical display check confirmed the SSID, volume, date, time, app art and favorites. ADB directional events exercised the rail and carousel, opened Edit favorites and returned Home. Widget tests cover changing the pinned list and sending stable IDs to the Android adapter.
+
+## Launcher 0.6.1
+
+The ARMv7 release is 12,056,584 bytes, down from 13,573,405 in 0.5.1. The home screen uses 96 × 96 Android icons and static Flutter gradients. The selection indicator listens separately so moving within the same visible window can update the focused cards and the indicator without rebuilding the whole dashboard. Scrolling to another window still changes layout.
+
+Single runs on the hi352l, in KiB of proportional set size (PSS), with Home, seven Right presses and Back. These short samples include differing levels of swap use. They do not establish a consistent memory saving or frame rate improvement.
+
+| Build | Home | After navigation | Back |
+| --- | ---: | ---: | ---: |
+| 0.5.1 | 41170 | 36550 | 36969 |
+| 0.6.0 | 28012 | 47559 | 36741 |
+| 0.6.1 | 18423 | 49750 | 43343 |
+
+App discovery, bitmap conversion and service reads already use background Kotlin task queues. Keep those calls close to Android APIs. Consider Rust via FFI if profiling identifies a CPU-heavy operation over a batch of data. The browser has its own rendering and decoding processes, outside the launcher's Dart heap.
+
+The TV reports a userdebug build with low-RAM mode enabled. Bootloader lock state was unavailable. No boot, root, swap, or system policy settings were changed.
+
+## Launcher 0.6.2
+
+The header reports total RAM minus available RAM, alongside total RAM. Android supplies both values through ActivityManager.MemoryInfo on the existing background indicators request. Values are truncated to MiB. This is a system estimate, distinct from launcher PSS and compressed swap usage. It shares the five-second active status timer and stops polling when the launcher is inactive.

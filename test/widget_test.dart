@@ -56,6 +56,20 @@ void main() {
     expect(tile.focusNode!.hasPrimaryFocus, isTrue, reason: 'Expected $id');
   }
 
+  testWidgets('home requests one installed icon and opens Binge Watch directly', (
+    tester,
+  ) async {
+    const movie = 'dev.shiva.player/MainActivity';
+    final apps = FakeApps()..entries = [const AppEntry(movie, 'Binge Watch')];
+    await tester.pumpWidget(FlutterTV(apps: apps));
+    await tester.pumpAndSettle();
+    focused(tester, movie);
+    expect(find.byType(Image), findsNothing);
+    expect(apps.requested, [movie]);
+    await press(tester, LogicalKeyboardKey.enter);
+    expect(apps.launched, [movie]);
+  });
+
   testWidgets('rail, carousel and favorite rows return focus predictably', (
     tester,
   ) async {
@@ -67,29 +81,30 @@ void main() {
       ];
     await tester.pumpWidget(FlutterTV(apps: apps));
     await tester.pumpAndSettle();
-    focused(tester, 'local:library');
+    focused(tester, video);
     await press(tester, left);
     focused(tester, 'rail:local:library');
     await press(tester, down);
     focused(tester, 'rail:local:gallery');
     await press(tester, right);
-    focused(tester, 'local:library');
-    await press(tester, right);
     focused(tester, video);
     await press(tester, down);
+    await press(tester, right);
     focused(tester, 'pin:id');
     await press(tester, LogicalKeyboardKey.select);
     expect(apps.launched, ['id']);
     await press(tester, up);
     focused(tester, video);
+    await press(tester, right);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    focused(tester, 'local:library');
+    focused(tester, video);
+    await press(tester, left);
     await press(tester, LogicalKeyboardKey.select);
     focused(tester, 'local:controls');
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    focused(tester, 'local:library');
+    focused(tester, video);
   });
 
   testWidgets('carousel reveals final poster and Back resets it', (
@@ -107,14 +122,14 @@ void main() {
     for (var i = 0; i < 7; i++) {
       await press(tester, right);
     }
-    focused(tester, 'local:controls');
+    focused(tester, 'local:library');
     expect(
-      tester.getRect(find.byKey(const ValueKey('local:controls'))).right,
+      tester.getRect(find.byKey(const ValueKey('local:library'))).right,
       lessThan(800),
     );
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    focused(tester, 'local:library');
+    focused(tester, 'com.google.android.youtube.tv/Play');
   });
 
   testWidgets('favorites are editable and saved by stable ID', (tester) async {
@@ -158,7 +173,6 @@ void main() {
         ];
       await tester.pumpWidget(FlutterTV(apps: apps));
       await tester.pumpAndSettle();
-      await press(tester, right);
       focused(tester, 'local:cast');
       await press(tester, LogicalKeyboardKey.select);
       expect(find.text('IPHONE + ANDROID'), findsOneWidget);
@@ -179,7 +193,6 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(FlutterTV(apps: FakeApps()));
     await tester.pumpAndSettle();
-    await press(tester, right);
     await press(tester, right);
     await press(tester, LogicalKeyboardKey.select);
     await tester.pumpAndSettle();
@@ -216,8 +229,9 @@ void main() {
         ];
       await tester.pumpWidget(FlutterTV(apps: apps));
       await tester.pumpAndSettle();
-      focused(tester, 'local:library');
-      expect(apps.requested.length, 5);
+      focused(tester, 'local:controls');
+      expect(apps.requested, isEmpty);
+      await press(tester, left);
       await press(tester, LogicalKeyboardKey.enter);
       focused(tester, 'local:controls');
       expect(apps.requested.length, 9);
@@ -250,11 +264,15 @@ void main() {
     final apps = FakeApps()..entries = [const AppEntry('s', 'Settings')];
     await tester.pumpWidget(FlutterTV(apps: apps));
     await tester.pumpAndSettle();
+    await press(tester, left);
+    await press(tester, LogicalKeyboardKey.enter);
     expect(apps.requested, ['s']);
     tester.binding.handleMemoryPressure();
     await tester.pumpAndSettle();
-    focused(tester, 'local:library');
-    expect(apps.requested, ['s']);
+    focused(tester, 'local:controls');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await press(tester, left);
     await press(tester, LogicalKeyboardKey.enter);
     expect(apps.requested, ['s', 's']);
     focused(tester, 'local:controls');
@@ -272,6 +290,7 @@ void main() {
     await tester.pumpWidget(FlutterTV(apps: apps));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey(stock)), findsNothing);
+    await press(tester, left);
     await press(tester, LogicalKeyboardKey.enter);
     expect(find.byKey(const ValueKey(stock)), findsNothing);
     expect(find.byKey(const ValueKey('settings')), findsOneWidget);
@@ -306,6 +325,8 @@ void main() {
     String? opened;
     messenger.setMockMethodCallHandler(channel, (call) async {
       switch (call.method) {
+        case 'indicators':
+          return {'ramTotal': 474, 'ramUsed': 210};
         case 'isHome':
           return true;
         case 'status':
@@ -327,8 +348,8 @@ void main() {
     addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
     await tester.pumpWidget(FlutterTV(apps: FakeApps()));
     await tester.pumpAndSettle();
+    expect(find.text('RAM  210 / 474 MiB'), findsOneWidget);
     expect(find.text('Exit'), findsNothing);
-    await press(tester, right);
     await press(tester, LogicalKeyboardKey.select);
     expect(find.text('Ethernet'), findsOneWidget);
     expect(find.text('7 / 15'), findsOneWidget);
@@ -344,10 +365,10 @@ void main() {
       (_) {},
     );
     await tester.pumpAndSettle();
-    focused(tester, 'local:library');
+    focused(tester, 'local:controls');
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    focused(tester, 'local:library');
+    focused(tester, 'local:controls');
   });
 
   final activations = <String>[];
