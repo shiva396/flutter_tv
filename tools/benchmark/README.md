@@ -163,3 +163,32 @@ python3 -B tools/benchmark/pages.py --first-only discovery-local/pages/probe.apk
 ```
 
 Check that the first record starts with app_process32 on this firmware. Discard truncated or repeated captures. Remove `--first-only` for all three snapshots. The second and third waits are relative to completion of the preceding scan. Use the exact probe APK for analysis. The parser reads ZIP local headers to map file offsets to uncompressed libraries. The [startup study](../../docs/benchmarks/startup.md) uses only first-display snapshots.
+
+## Isolate the cost of the Flutter UI
+
+Use the hi352l setup above. This study runs a separate ARMv7 release package with **no Home filter**. It starts with an empty Android activity, then adds Flutter, text and backdrop, dashboard, icons and navigation, and the live status bar. The extra G activity changes only the Android host window acceleration setting for the rendering experiment. T runs TV Launcher 1.6.3 with seven pinned apps. Installing T can reset Home. Record and restore your original Home choice. Only use the temporary package name if it is unused on your TV.
+
+From a clean repository with a configured Android SDK and Flutter Gradle wrapper, run the following. The generator copies local build files under ignored storage. Do not publish that directory. For the recorded matrix use the launcher sources at 90a55ce with the current benchmark tools.
+
+```sh
+out=discovery-local/matrix
+python3 tools/benchmark/matrix.py "$out/app"
+(cd "$out/app" && flutter build apk --release --target-platform android-arm --split-debug-info=../symbols)
+adb install "$out/app/build/app/outputs/flutter-apk/app-release.apk"
+adb shell cmd package compile -m speed -f dev.shiva.tvstudy
+adb shell cmd package compile -m speed -f com.tvlauncher
+sh tools/benchmark/prepare.sh
+adb shell sh -s -- A B C D E F G T <tools/benchmark/matrix.sh >"$out/r1.log"
+adb shell sh -s -- T G F E D C B A <tools/benchmark/matrix.sh >"$out/r2.log"
+adb shell sh -s -- D A F T B E C G <tools/benchmark/matrix.sh >"$out/r3.log"
+cat "$out"/r[123].log | python3 -B tools/benchmark/matrix_report.py >"$out/results.csv"
+```
+
+After the study, remove the temporary package and helper.
+
+```sh
+adb uninstall dev.shiva.tvstudy
+adb shell rm -f /data/local/tmp/flutter-tv-bench.jar
+```
+
+Remove TV Launcher only if it was installed specifically for the test. Recheck the original Home handler. Keep raw logs and screenshots local.
